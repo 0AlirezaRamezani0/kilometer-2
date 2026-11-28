@@ -1,8 +1,10 @@
 class_name MainMenu
 extends Node3D
 
-## Kilometer 2 — main menu / 3D showroom (v0.1-b3, "Proving Ground" UI).
-## The player chooses one of six cars on a lit turntable, then drives it.
+## Kilometer 2 — main menu / 3D showroom & Garage submenu ("Proving Ground" UI).
+## The main menu stays clean (CTA, Garage submenu trigger, LAN, active car card);
+## clicking «گاراژ و خودروها» opens the Garage submenu over the live 3D turntable
+## with two tabs: «انتخاب خودرو» (6 vehicles) and «شخصی‌سازی» (appearance + tuning).
 ## RTL layout (reading starts at the right):
 ##   - app bar: brand (start) · version · settings · help · quit (end)
 ##   - hero card (start side): counter, name, model, honest spec bars
@@ -58,17 +60,25 @@ var _idle_time: float = 0.0
 var _orbit_phase: float = 0.0
 var _dragging_car: bool = false
 var _leaving: bool = false
+var _garage_open: bool = false
+var _garage_tab: int = 0
 
 # UI nodes
 var _ui_root: Control = null
 var _chrome: Control = null
 var _vignette: Control = null
 var _top_bar: MarginContainer = null
+var _garage_top_bar: MarginContainer = null
+var _garage_tabs: SettingsPanel.Segmented = null
+var _garage_back_btn: Button = null
+var _garage_title_lbl: Label = null
 var _brand_sub: Label = null
 var _ver_pill: PanelContainer = null
 var _nav_buttons: Array[Button] = []
 var _panel: Control = null            # hero block (name kept for layout tests)
 var _spec_card: PanelContainer = null
+var _custom_badge: PanelContainer = null
+var _custom_panel: VehicleCustomizationPanel = null
 var _vehicle_counter_label: Label = null
 var _vehicle_name_label: Label = null
 var _vehicle_model_label: Label = null
@@ -77,14 +87,19 @@ var _spec_values: Dictionary = {}
 var _spec_tweens: Dictionary = {}
 var _dock: MarginContainer = null
 var _dock_row: BoxContainer = null
-var _cta_box: HBoxContainer = null
+var _cta_box: BoxContainer = null
 var _start_btn: Button = null
-var _lan_btn: Button = null
+var _garage_btn: Button = null
+var _garage_actions_box: HBoxContainer = null
+var _garage_custom_btn: Button = null
+var _garage_confirm_btn: Button = null
 var _pager: Control = null
 var _pager_grid: GridContainer = null
 var _thumb_buttons: Array[Button] = []
 var _thumb_group := ButtonGroup.new()
 var _hint_row: HBoxContainer = null
+var _hint_start_chip: Control = null
+var _hint_back_chip: Control = null
 var _settings_box: Control = null
 var _settings_margin: MarginContainer = null
 var _settings_panel: SettingsPanel = null
@@ -95,6 +110,15 @@ var _help_device: SettingsPanel.Segmented = null
 var _help_list: VBoxContainer = null
 var _quit_box: Control = null
 var _quit_card: PanelContainer = null
+var _mode_box: Control = null
+var _mode_card: PanelContainer = null
+var _mode_cards_row: BoxContainer = null
+var _mode_car_label: Label = null
+var _mode_solo_card: PanelContainer = null
+var _mode_lan_card: PanelContainer = null
+var _mode_feature_boxes: Array[Control] = []
+var _solo_mode_btn: Button = null
+var _lan_mode_btn: Button = null
 var _modals: UiModalStack = null
 
 # Responsive layout state
@@ -814,6 +838,10 @@ func _show_vehicle(index: int, animate: bool = true) -> void:
 			else:
 				_car_holder.scale = Vector3.ONE
 
+	var custom_cfg := SettingsManager.get_vehicle_customization(_selected_index)
+	if _car_instance != null:
+		VehicleCustomization.apply_visual_to_showcase(_car_instance, _selected_index, custom_cfg)
+
 	if _vehicle_name_label != null:
 		_vehicle_name_label.text = str(entry["name_fa"])
 		var fd := UiTheme.fade_sec(220.0) if animate else 0.0
@@ -827,9 +855,24 @@ func _show_vehicle(index: int, animate: bool = true) -> void:
 	if _vehicle_counter_label != null:
 		_vehicle_counter_label.text = "خودرو %s از %s" % [UiTheme.fa_int(_selected_index + 1), UiTheme.fa_int(count)]
 
+	_refresh_spec_bars(animate)
+	if _custom_panel != null:
+		_custom_panel.bind_vehicle(_selected_index, custom_cfg)
+
+	for i in range(_thumb_buttons.size()):
+		_thumb_buttons[i].set_pressed_no_signal(i == _selected_index)
+	_fit_camera_to_car()
+
+
+func _refresh_spec_bars(animate: bool = true) -> void:
+	var entry := VehicleCatalog.get_entry(_selected_index)
+	var custom_cfg := SettingsManager.get_vehicle_customization(_selected_index)
+	var eff := VehicleCustomization.effective_specs(entry, custom_cfg)
+	if _custom_badge != null:
+		_custom_badge.visible = VehicleCustomization.is_modified(custom_cfg)
 	for sd in SPEC_DEFS:
 		var key: String = sd[0]
-		var val := float(entry.get(key, 0.0))
+		var val := float(eff.get(key, entry.get(key, 0.0)))
 		var bar: ProgressBar = _spec_bars.get(key, null)
 		if bar != null:
 			var old_tw: Variant = _spec_tweens.get(key, null)
@@ -846,10 +889,6 @@ func _show_vehicle(index: int, animate: bool = true) -> void:
 		var lbl: Label = _spec_values.get(key, null)
 		if lbl != null:
 			lbl.text = _spec_text(key, val)
-
-	for i in range(_thumb_buttons.size()):
-		_thumb_buttons[i].set_pressed_no_signal(i == _selected_index)
-	_fit_camera_to_car()
 
 
 ## dir = +1 → next car (to the LEFT in the RTL row), -1 → previous.
@@ -915,6 +954,13 @@ func apply_layout(vp_size: Vector2) -> void:
 	_top_bar.offset_right = -inset
 	_top_bar.offset_top = 12.0
 	_top_bar.offset_bottom = 12.0 + UiTheme.TOUCH_MIN
+	if _garage_top_bar != null:
+		_garage_top_bar.offset_left = inset
+		_garage_top_bar.offset_right = -inset
+		_garage_top_bar.offset_top = 12.0
+		_garage_top_bar.offset_bottom = 12.0 + UiTheme.TOUCH_MIN
+	if _garage_title_lbl != null:
+		_garage_title_lbl.visible = not narrow and not portrait
 	for b in _nav_buttons:
 		var full: String = str(b.get_meta("full_text", ""))
 		b.text = "" if narrow else full
@@ -925,20 +971,46 @@ func apply_layout(vp_size: Vector2) -> void:
 	if _ver_pill != null:
 		_ver_pill.visible = not portrait and vp_size.x >= 760.0
 
-	# Dock: one row (CTA + selector) or, in portrait, CTA above a 3x2 grid.
+	# Dock:
+	# - Main Menu: clean 2-button action bar (Start Drive -> Mode Select + Garage).
+	# - Garage Tab 0 (Vehicle Selection): 6-car grid (6 cols landscape / 3x2 portrait) + quick actions.
+	# - Garage Tab 1 (Customization): dock hidden so the car & customizer have full height.
 	_dock.offset_left = inset
 	_dock.offset_right = -inset
 	_dock.offset_bottom = -14.0
 	_dock_row.vertical = portrait
 	_pager_grid.columns = 3 if portrait else 6
-	var cta_w := clampf(vp_size.x * 0.20, 220.0, 300.0)
+	var cta_w := clampf(vp_size.x * 0.22, 220.0, 290.0)
+	_cta_box.vertical = portrait
 	_start_btn.custom_minimum_size = Vector2(cta_w if not portrait else 0.0, UiTheme.CONTROL_HEIGHT_LG)
 	_start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
-	_lan_btn.custom_minimum_size = Vector2(UiTheme.CONTROL_HEIGHT_LG if narrow else 0.0, UiTheme.CONTROL_HEIGHT_LG)
-	_lan_btn.text = "" if narrow else str(_lan_btn.get_meta("full_text", ""))
+	if _garage_btn != null:
+		_garage_btn.custom_minimum_size = Vector2(200.0 if not portrait else 0.0, UiTheme.CONTROL_HEIGHT_LG)
+		_garage_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
 	_cta_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_SHRINK_BEGIN
-	var lan_w := UiTheme.CONTROL_HEIGHT_LG if narrow else 190.0
-	var pager_w := vp_size.x - inset * 2.0 if portrait else vp_size.x - inset * 2.0 - cta_w - lan_w - 24.0
+	if _mode_card != null:
+		var mode_portrait := portrait or vp_size.x < 700.0
+		if _mode_cards_row != null:
+			_mode_cards_row.vertical = mode_portrait
+		_mode_card.custom_minimum_size = Vector2(minf(760.0 if not mode_portrait else 440.0, vp_size.x - 32.0), 0.0)
+		var show_features := vp_size.y >= (640.0 if mode_portrait else 500.0)
+		for fb in _mode_feature_boxes:
+			if fb != null:
+				fb.visible = show_features
+
+	var actions_w := 0.0
+	if _garage_actions_box != null:
+		_garage_actions_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_SHRINK_BEGIN
+		if _garage_custom_btn != null:
+			_garage_custom_btn.text = "" if (narrow and not portrait) else str(_garage_custom_btn.get_meta("full_text", ""))
+			_garage_custom_btn.custom_minimum_size = Vector2(UiTheme.CONTROL_HEIGHT_LG if (narrow and not portrait) else 160.0, UiTheme.CONTROL_HEIGHT_LG)
+			_garage_custom_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
+		if _garage_confirm_btn != null:
+			_garage_confirm_btn.custom_minimum_size = Vector2(130.0 if not portrait else 0.0, UiTheme.CONTROL_HEIGHT_LG)
+			_garage_confirm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
+		actions_w = 0.0 if portrait else (_garage_actions_box.get_combined_minimum_size().x + 20.0)
+
+	var pager_w := vp_size.x - inset * 2.0 if portrait else maxf(240.0, vp_size.x - inset * 2.0 - actions_w)
 	var per_card := (pager_w - 8.0 * float(_pager_grid.columns - 1)) / float(_pager_grid.columns)
 	# One label format for all six cards (the longest that fits every card):
 	# "۰۲  تارا" → "تارا" → "۰۲".
@@ -962,12 +1034,12 @@ func apply_layout(vp_size: Vector2) -> void:
 	# so the dock height below already includes the second row in portrait.
 	var rows := int(ceil(float(_thumb_buttons.size()) / float(_pager_grid.columns)))
 	_pager.custom_minimum_size = Vector2(0, float(rows) * card_h + float(rows - 1) * UiTheme.SPACE_2)
-	var dock_h := _dock.get_combined_minimum_size().y
+	var dock_h := _dock.get_combined_minimum_size().y if _dock.visible else 0.0
 	_dock.offset_top = -14.0 - dock_h
 
 	# Hero card on the start (right) side; full-width band in portrait.
 	var top_y := 12.0 + UiTheme.TOUCH_MIN + (16.0 if short else 28.0)
-	var bottom_gap := dock_h + 14.0 + (12.0 if short else 24.0)
+	var bottom_gap := (dock_h + 14.0 if _dock.visible else 16.0) + (12.0 if short else 24.0)
 	_panel.anchor_top = 0.0
 	_panel.anchor_bottom = 1.0
 	(_panel as VBoxContainer).alignment = BoxContainer.ALIGNMENT_END if portrait else BoxContainer.ALIGNMENT_BEGIN
@@ -1003,10 +1075,32 @@ func apply_layout(vp_size: Vector2) -> void:
 			(n as Control).visible = false
 	_hero_rect = Rect2(Vector2(_panel.offset_left + (0.0 if portrait else vp_size.x), _panel.offset_top), Vector2.ZERO)
 
+	# Customization panel shares the start-side column (landscape/square) or
+	# lower half band (portrait), leaving the 3D car clearly visible beside/above it.
+	if _custom_panel != null:
+		_custom_panel.anchor_top = 0.0
+		_custom_panel.anchor_bottom = 1.0
+		if portrait:
+			_custom_panel.anchor_left = 0.0
+			_custom_panel.anchor_right = 1.0
+			_custom_panel.offset_left = inset
+			_custom_panel.offset_right = -inset
+			_custom_panel.offset_top = maxf(top_y + 120.0, vp_size.y * 0.44)
+			_custom_panel.offset_bottom = -16.0
+		else:
+			var cust_w := clampf(vp_size.x * (0.36 if layout_mode == "LANDSCAPE" else 0.46), 360.0, 480.0)
+			_custom_panel.anchor_left = 1.0
+			_custom_panel.anchor_right = 1.0
+			_custom_panel.offset_left = -inset - cust_w
+			_custom_panel.offset_right = -inset
+			_custom_panel.offset_top = top_y
+			_custom_panel.offset_bottom = -16.0
+
 	if _vignette != null:
 		var vg := _vignette as StudioVignette
-		vg.hero_from_x = -1.0 if portrait else maxf(0.0, vp_size.x + _panel.offset_left - 120.0)
-		vg.portrait_band = Vector2(_panel.offset_top - 60.0, vp_size.y - _panel.offset_top) if portrait else Vector2(-1.0, -1.0)
+		var active_panel: Control = _custom_panel if (_garage_open and _garage_tab == 1 and _custom_panel != null) else _panel
+		vg.hero_from_x = -1.0 if portrait else maxf(0.0, vp_size.x + active_panel.offset_left - 120.0)
+		vg.portrait_band = Vector2(active_panel.offset_top - 60.0, vp_size.y - active_panel.offset_top) if portrait else Vector2(-1.0, -1.0)
 		vg.queue_redraw()
 
 	_update_settings_overlay_layout()
@@ -1039,14 +1133,16 @@ func _fit_camera_to_car() -> void:
 		vp_size = get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(1280, 720)
 	var portrait := layout_mode == "PORTRAIT"
 	var top := 12.0 + UiTheme.TOUCH_MIN + 8.0
-	var bottom := vp_size.y - (_dock.get_combined_minimum_size().y + 28.0 if _dock != null else 120.0)
+	var dock_space := (_dock.get_combined_minimum_size().y + 28.0) if (_dock != null and _dock.visible) else 24.0
+	var bottom := vp_size.y - dock_space
 	var left := 0.0
 	var right := vp_size.x
-	if _panel != null:
+	var active_panel: Control = _custom_panel if (_garage_open and _garage_tab == 1 and _custom_panel != null) else _panel
+	if active_panel != null:
 		if portrait:
-			bottom = minf(bottom, _panel.offset_top - 8.0)
+			bottom = minf(bottom, active_panel.offset_top - 8.0)
 		else:
-			right = vp_size.x + _panel.offset_left - 16.0
+			right = vp_size.x + active_panel.offset_left - 16.0
 	var free := Rect2(left, top, maxf(right - left, 120.0), maxf(bottom - top, 120.0))
 	var v_fov := deg_to_rad(_camera.fov)
 	var aspect := vp_size.x / maxf(1.0, vp_size.y)
@@ -1106,11 +1202,15 @@ func _build_ui() -> void:
 	_modals = UiModalStack.new(_chrome)
 
 	_build_app_bar()
+	_build_garage_top_bar()
 	_build_hero()
+	_build_customization_panel()
 	_build_dock()
+	_build_mode_select_overlay()
 	_build_settings_overlay()
 	_build_help_overlay()
 	_build_quit_overlay()
+	_sync_garage_mode(false)
 
 
 func _build_app_bar() -> void:
@@ -1190,6 +1290,56 @@ func _make_nav_button(text: String, icon: String, btn_name: String) -> Button:
 	return b
 
 
+func _build_garage_top_bar() -> void:
+	_garage_top_bar = MarginContainer.new()
+	_garage_top_bar.name = "GarageTopNav"
+	_garage_top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_garage_top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_garage_top_bar.visible = false
+	_chrome.add_child(_garage_top_bar)
+
+	var row := HBoxContainer.new()
+	row.name = "GarageTopRow"
+	row.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	row.add_theme_constant_override("separation", UiTheme.SPACE_3)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_garage_top_bar.add_child(row)
+
+	_garage_back_btn = UiTheme.make_button("بازگشت به منو", "GarageBackButton", false, Vector2(0, UiTheme.TOUCH_MIN), "secondary", "back")
+	_garage_back_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_garage_back_btn.pressed.connect(close_garage)
+	row.add_child(_garage_back_btn)
+
+	_garage_title_lbl = UiTheme.label("گاراژ و شخصی‌سازی", "TitleLabel")
+	_garage_title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_garage_title_lbl)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(spacer)
+
+	_garage_tabs = SettingsPanel.Segmented.new()
+	_garage_tabs.name = "GarageTabs"
+	_garage_tabs.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_garage_tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_garage_tabs.custom_minimum_size = Vector2(310, UiTheme.TOUCH_MIN)
+	_garage_tabs.add_item("انتخاب خودرو")
+	_garage_tabs.add_item("شخصی‌سازی")
+	_garage_tabs.select(0)
+	_garage_tabs.item_selected.connect(set_garage_tab)
+	row.add_child(_garage_tabs)
+
+
+func _build_customization_panel() -> void:
+	_custom_panel = VehicleCustomizationPanel.new()
+	_custom_panel.name = "VehicleCustomizationPanel"
+	_custom_panel.visible = false
+	_custom_panel.customization_changed.connect(_on_customization_changed)
+	_custom_panel.reset_requested.connect(_on_customization_reset)
+	_chrome.add_child(_custom_panel)
+
+
 func _build_hero() -> void:
 	_panel = VBoxContainer.new()
 	_panel.name = "HeroTelemetryBlock"
@@ -1223,6 +1373,17 @@ func _build_hero() -> void:
 	_vehicle_model_label = UiTheme.ltr_label("", "CaptionLabel")
 	_vehicle_model_label.name = "VehicleModel"
 	model_row.add_child(_vehicle_model_label)
+	_custom_badge = PanelContainer.new()
+	_custom_badge.name = "CustomStatusChip"
+	_custom_badge.theme_type_variation = "ChipPanel"
+	_custom_badge.visible = false
+	var cb_row := HBoxContainer.new()
+	cb_row.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	cb_row.add_theme_constant_override("separation", 4)
+	cb_row.add_child(UiIcon.make("tune", 14, UiTheme.COLOR_PRIMARY))
+	cb_row.add_child(UiTheme.label("شخصی‌سازی‌شده", "CaptionLabel"))
+	_custom_badge.add_child(cb_row)
+	model_row.add_child(_custom_badge)
 
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, UiTheme.SPACE_2)
@@ -1291,7 +1452,11 @@ func _build_dock() -> void:
 	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(_hint_row)
 	_hint_row.add_child(InputPrompts.PromptChip.new("switch_car", "تغییر خودرو", "برای چرخاندن خودرو روی صحنه بکشید"))
-	_hint_row.add_child(InputPrompts.PromptChip.new("accept", "شروع رانندگی"))
+	_hint_start_chip = InputPrompts.PromptChip.new("accept", "شروع رانندگی")
+	_hint_row.add_child(_hint_start_chip)
+	_hint_back_chip = InputPrompts.PromptChip.new("back", "بازگشت به منو")
+	_hint_back_chip.visible = false
+	_hint_row.add_child(_hint_back_chip)
 
 	_dock_row = BoxContainer.new()
 	_dock_row.name = "DockRow"
@@ -1300,7 +1465,7 @@ func _build_dock() -> void:
 	_dock_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(_dock_row)
 
-	_cta_box = HBoxContainer.new()
+	_cta_box = BoxContainer.new()
 	_cta_box.name = "CtaBox"
 	_cta_box.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	_cta_box.add_theme_constant_override("separation", UiTheme.SPACE_3)
@@ -1310,17 +1475,34 @@ func _build_dock() -> void:
 	_start_btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_start_btn.pressed.connect(_on_start_drive)
 	_cta_box.add_child(_start_btn)
-	_lan_btn = UiTheme.make_button("بازی شبکه‌ای", "LanButton", false, Vector2(0, UiTheme.CONTROL_HEIGHT_LG), "secondary", "lan")
-	_lan_btn.set_meta("full_text", "بازی شبکه‌ای")
-	_lan_btn.tooltip_text = "بازی شبکه‌ای محلی (LAN) با دو دستگاه"
-	_lan_btn.accessibility_name = "بازی شبکه‌ای محلی"
-	_lan_btn.pressed.connect(_on_lan_pressed)
-	_cta_box.add_child(_lan_btn)
+	_garage_btn = UiTheme.make_button("گاراژ و خودروها", "GarageButton", false, Vector2(200, UiTheme.CONTROL_HEIGHT_LG), "secondary", "car")
+	_garage_btn.set_meta("full_text", "گاراژ و خودروها")
+	_garage_btn.tooltip_text = "انتخاب خودرو و شخصی‌سازی ظاهر و فنی"
+	_garage_btn.accessibility_name = "گاراژ و انتخاب خودرو"
+	_garage_btn.pressed.connect(func() -> void: open_garage(0))
+	_cta_box.add_child(_garage_btn)
+
+	_garage_actions_box = HBoxContainer.new()
+	_garage_actions_box.name = "GarageActionsBox"
+	_garage_actions_box.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	_garage_actions_box.add_theme_constant_override("separation", UiTheme.SPACE_2)
+	_garage_actions_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_garage_actions_box.visible = false
+	_dock_row.add_child(_garage_actions_box)
+	_garage_custom_btn = UiTheme.make_button("شخصی‌سازی", "GarageOpenCustomButton", false, Vector2(160, UiTheme.CONTROL_HEIGHT_LG), "secondary", "tune")
+	_garage_custom_btn.set_meta("full_text", "شخصی‌سازی")
+	_garage_custom_btn.tooltip_text = "شخصی‌سازی رنگ، رینگ، ارتفاع و تیونینگ فنی این خودرو"
+	_garage_custom_btn.pressed.connect(func() -> void: set_garage_tab(1))
+	_garage_actions_box.add_child(_garage_custom_btn)
+	_garage_confirm_btn = UiTheme.make_button("انتخاب و بازگشت", "GarageConfirmButton", false, Vector2(150, UiTheme.CONTROL_HEIGHT_LG), "secondary", "check")
+	_garage_confirm_btn.pressed.connect(close_garage)
+	_garage_actions_box.add_child(_garage_confirm_btn)
 
 	_pager = Control.new()
 	_pager.name = "VehiclePager"
 	_pager.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pager.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pager.visible = false
 	_dock_row.add_child(_pager)
 	_pager_grid = GridContainer.new()
 	_pager_grid.name = "VehicleGrid"
@@ -1370,6 +1552,240 @@ func _make_overlay(overlay_name: String) -> Control:
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	o.add_child(scrim)
 	return o
+
+
+func _make_mode_card_style(accent: Color, active: bool) -> StyleBoxFlat:
+	var bg := Color("#192231") if active else Color("#121925")
+	var sb := UiTheme.box(bg, UiTheme.RADIUS_MD, accent if active else Color(accent.r, accent.g, accent.b, 0.34), 2 if active else 1, Vector4(20, 18, 20, 18))
+	sb.border_width_top = 4
+	sb.border_color = accent if active else Color(accent.r, accent.g, accent.b, 0.72)
+	return UiTheme.with_shadow(sb, 18 if active else 10, 0.42 if active else 0.25, 6.0)
+
+
+func _build_mode_card(card_name: String, accent: Color, icon_name: String, badge_text: String, title_text: String, subtitle_text: String, features: Array, btn_text: String, btn_name: String, btn_variant: String, on_pressed: Callable) -> Dictionary:
+	var card := PanelContainer.new()
+	card.name = card_name
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var idle_sb := _make_mode_card_style(accent, false)
+	var active_sb := _make_mode_card_style(accent, true)
+	card.add_theme_stylebox_override("panel", idle_sb)
+
+	var col := VBoxContainer.new()
+	col.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	col.add_theme_constant_override("separation", UiTheme.SPACE_3)
+	card.add_child(col)
+
+	# Card header: glowing icon medallion + status pill
+	var top_row := HBoxContainer.new()
+	top_row.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	top_row.add_theme_constant_override("separation", UiTheme.SPACE_2)
+	col.add_child(top_row)
+
+	var medallion := PanelContainer.new()
+	medallion.custom_minimum_size = Vector2(46, 46)
+	medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var med_sb := UiTheme.box(Color(accent.r, accent.g, accent.b, 0.16), UiTheme.RADIUS_MD, Color(accent.r, accent.g, accent.b, 0.45), 1, Vector4(10, 10, 10, 10))
+	medallion.add_theme_stylebox_override("panel", med_sb)
+	var med_center := CenterContainer.new()
+	med_center.add_child(UiIcon.make(icon_name, 22, accent))
+	medallion.add_child(med_center)
+	top_row.add_child(medallion)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_row.add_child(spacer)
+
+	var tag_pill := PanelContainer.new()
+	tag_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tag_pill.add_theme_stylebox_override("panel", UiTheme.box(Color(accent.r, accent.g, accent.b, 0.14), UiTheme.RADIUS_PILL, Color(accent.r, accent.g, accent.b, 0.36), 1, Vector4(12, 4, 12, 4)))
+	var tag_lbl := UiTheme.label(badge_text, "CaptionLabel")
+	tag_lbl.add_theme_color_override("font_color", accent.lightened(0.20))
+	tag_pill.add_child(tag_lbl)
+	top_row.add_child(tag_pill)
+
+	# Title + subtitle
+	var title_box := VBoxContainer.new()
+	title_box.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	title_box.add_theme_constant_override("separation", 4)
+	col.add_child(title_box)
+	var title_lbl := UiTheme.label(title_text, "TitleLabel")
+	title_lbl.add_theme_font_override("font", UiTheme.font_black())
+	title_box.add_child(title_lbl)
+	var sub_lbl := UiTheme.label(subtitle_text, "BodyMutedLabel", true)
+	title_box.add_child(sub_lbl)
+
+	# Feature bullets (clean motorsport highlights)
+	var feat_wrap := VBoxContainer.new()
+	feat_wrap.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	feat_wrap.add_theme_constant_override("separation", 8)
+	feat_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(feat_wrap)
+	_mode_feature_boxes.append(feat_wrap)
+	var div := HSeparator.new()
+	div.modulate = Color(1.0, 1.0, 1.0, 0.45)
+	feat_wrap.add_child(div)
+	for fitem in features:
+		var frow := HBoxContainer.new()
+		frow.layout_direction = Control.LAYOUT_DIRECTION_RTL
+		frow.add_theme_constant_override("separation", UiTheme.SPACE_2)
+		var fico := UiIcon.make(str(fitem[0]), 15, Color(accent.r, accent.g, accent.b, 0.90))
+		fico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		frow.add_child(fico)
+		var flbl := UiTheme.label(str(fitem[1]), "CaptionLabel", true)
+		flbl.add_theme_color_override("font_color", Color("#CBD5E1"))
+		flbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		frow.add_child(flbl)
+		feat_wrap.add_child(frow)
+
+	# Action CTA button at bottom of card
+	var btn := UiTheme.make_button(btn_text, btn_name, btn_variant == "primary", Vector2(0, UiTheme.CONTROL_HEIGHT_LG), btn_variant, icon_name)
+	btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if btn_variant != "primary":
+		# Custom motorsport cyan-accented button style for LAN card
+		var n_sb := UiTheme.box(Color(accent.r, accent.g, accent.b, 0.16), UiTheme.RADIUS_SM, Color(accent.r, accent.g, accent.b, 0.65), 1, Vector4(18, 12, 18, 12))
+		var h_sb := UiTheme.box(Color(accent.r, accent.g, accent.b, 0.28), UiTheme.RADIUS_SM, accent, 2, Vector4(18, 12, 18, 12))
+		var p_sb := UiTheme.box(Color(accent.r, accent.g, accent.b, 0.36), UiTheme.RADIUS_SM, accent.lightened(0.15), 2, Vector4(18, 12, 18, 12))
+		btn.add_theme_stylebox_override("normal", n_sb)
+		btn.add_theme_stylebox_override("hover", h_sb)
+		btn.add_theme_stylebox_override("pressed", p_sb)
+		btn.add_theme_color_override("font_color", Color("#E6F8FC"))
+		btn.add_theme_color_override("font_hover_color", Color.WHITE)
+		btn.add_theme_color_override("icon_normal_color", accent.lightened(0.10))
+		btn.add_theme_color_override("icon_hover_color", Color.WHITE)
+	btn.pressed.connect(on_pressed)
+	var set_active := func() -> void: card.add_theme_stylebox_override("panel", active_sb)
+	var set_idle := func() -> void:
+		if not btn.has_focus():
+			card.add_theme_stylebox_override("panel", idle_sb)
+	btn.focus_entered.connect(set_active)
+	btn.focus_exited.connect(set_idle)
+	btn.mouse_entered.connect(set_active)
+	btn.mouse_exited.connect(set_idle)
+	card.mouse_entered.connect(set_active)
+	card.mouse_exited.connect(set_idle)
+	col.add_child(btn)
+
+	return {"card": card, "button": btn}
+
+
+func _build_mode_select_overlay() -> void:
+	_mode_box = _make_overlay("ModeSelectOverlay")
+	_mode_feature_boxes.clear()
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mode_box.add_child(center)
+	_mode_card = PanelContainer.new()
+	_mode_card.name = "ModeSelectDialog"
+	_mode_card.theme_type_variation = "DialogPanel"
+	var modal_sb := UiTheme.box(Color(0.062, 0.082, 0.118, 0.96), UiTheme.RADIUS_XL, Color(1.0, 1.0, 1.0, 0.14), 1, Vector4(26, 22, 26, 20))
+	_mode_card.add_theme_stylebox_override("panel", UiTheme.with_shadow(modal_sb, 32, 0.60, 12.0))
+	_mode_card.custom_minimum_size = Vector2(760.0, 0.0)
+	center.add_child(_mode_card)
+
+	var v := VBoxContainer.new()
+	v.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	v.add_theme_constant_override("separation", UiTheme.SPACE_4)
+	_mode_card.add_child(v)
+
+	# Header bar: title + selected vehicle pill + close button
+	var head_row := HBoxContainer.new()
+	head_row.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	head_row.add_theme_constant_override("separation", UiTheme.SPACE_3)
+	v.add_child(head_row)
+
+	var head_titles := VBoxContainer.new()
+	head_titles.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	head_titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_titles.add_theme_constant_override("separation", 2)
+	head_row.add_child(head_titles)
+	head_titles.add_child(UiTheme.make_heading("انتخاب حالت بازی", "HeadlineLabel"))
+	head_titles.add_child(UiTheme.label("حالت مسابقه را برای ورود به پیست انتخاب کنید", "CaptionLabel"))
+
+	var car_pill := PanelContainer.new()
+	car_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	car_pill.add_theme_stylebox_override("panel", UiTheme.box(Color(0.11, 0.15, 0.22, 0.95), UiTheme.RADIUS_PILL, Color(1.0, 1.0, 1.0, 0.14), 1, Vector4(14, 7, 14, 7)))
+	var pill_row := HBoxContainer.new()
+	pill_row.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	pill_row.add_theme_constant_override("separation", 8)
+	pill_row.add_child(UiIcon.make("car", 16, UiTheme.COLOR_PRIMARY))
+	_mode_car_label = UiTheme.label("", "CaptionLabel")
+	_mode_car_label.name = "ModeSelectCarLabel"
+	_mode_car_label.add_theme_color_override("font_color", UiTheme.COLOR_ON_SURFACE)
+	pill_row.add_child(_mode_car_label)
+	car_pill.add_child(pill_row)
+	head_row.add_child(car_pill)
+
+	# Two side-by-side (landscape) / stacked (portrait) mode cards
+	_mode_cards_row = BoxContainer.new()
+	_mode_cards_row.name = "ModeCardsRow"
+	_mode_cards_row.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	_mode_cards_row.add_theme_constant_override("separation", UiTheme.SPACE_4)
+	v.add_child(_mode_cards_row)
+
+	var solo_built := _build_mode_card(
+		"SoloModeCard",
+		UiTheme.COLOR_PRIMARY,
+		"play",
+		"آفلاین · پیست",
+		"رانندگی تک‌نفره",
+		"رانندگی آزاد و ثبت رکورد در پیست بیابان",
+		[
+			["speed", "ثبت بهترین زمان دور و تله‌متری زنده"],
+			["replay", "بازپخش حرکت (Replay) و حالت عکاسی"],
+			["tune", "اعمال کامل تیونینگ موتور، ترمز و تعلیق"],
+		],
+		"ورود به پیست تک‌نفره",
+		"SoloModeButton",
+		"primary",
+		start_solo_drive
+	)
+	_mode_solo_card = solo_built["card"] as PanelContainer
+	_solo_mode_btn = solo_built["button"] as Button
+	_solo_mode_btn.accessibility_name = "شروع بازی تک‌نفره"
+	_mode_cards_row.add_child(_mode_solo_card)
+
+	var lan_built := _build_mode_card(
+		"LanModeCard",
+		UiTheme.COLOR_INFO,
+		"lan",
+		"۲ نفره · شبکه محلی",
+		"چندنفره شبکه‌ای (LAN)",
+		"مسابقه رو‌در‌رو روی وای‌فای یا هات‌اسپات",
+		[
+			["lan", "ساخت اتاق یا پیدا کردن خودکار در شبکه"],
+			["car", "نمایش زنده رنگ، رینگ و ارتفاع خودروی شما"],
+			["check", "بدون نیاز به اینترنت (تأخیر بسیار پایین)"],
+		],
+		"ورود به منوی لن",
+		"LanModeButton",
+		"secondary",
+		start_lan_lobby
+	)
+	_mode_lan_card = lan_built["card"] as PanelContainer
+	_lan_mode_btn = lan_built["button"] as Button
+	_lan_mode_btn.accessibility_name = "ورود به منوی چندنفره شبکه‌ای لن"
+	_mode_cards_row.add_child(_mode_lan_card)
+
+	# Footer bar: clean Back button + subtle hint
+	var foot := HBoxContainer.new()
+	foot.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	foot.add_theme_constant_override("separation", UiTheme.SPACE_3)
+	v.add_child(foot)
+
+	var cancel := UiTheme.make_button("بازگشت به نمایشگاه", "ModeCancelButton", false, Vector2(180, UiTheme.TOUCH_MIN), "secondary", "back")
+	cancel.pressed.connect(close_mode_select)
+	foot.add_child(cancel)
+
+	var fsp := Control.new()
+	fsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(fsp)
+
+	var hint_lbl := UiTheme.label("تغییر خودرو و تیونینگ از «گاراژ و خودروها» در دسترس است", "CaptionLabel")
+	hint_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(hint_lbl)
 
 
 func _build_settings_overlay() -> void:
@@ -1634,28 +2050,158 @@ func _play_menu_intro() -> void:
 		tw.tween_property(c, "modulate:a", 1.0, dur * 0.85).set_delay(pair[2])
 
 
-func _on_lan_pressed() -> void:
+func is_garage_open() -> bool:
+	return _garage_open
+
+
+func open_garage(tab: int = 0) -> void:
+	if _leaving:
+		return
+	_garage_open = true
+	_garage_tab = clampi(tab, 0, 1)
+	_sync_garage_mode(true)
+
+
+func close_garage() -> void:
+	if not _garage_open:
+		return
+	_garage_open = false
+	_sync_garage_mode(false)
+	if _garage_btn != null and is_inside_tree():
+		_garage_btn.grab_focus()
+
+
+func set_garage_tab(tab: int) -> void:
+	_garage_tab = clampi(tab, 0, 1)
+	if not _garage_open:
+		_garage_open = true
+	_sync_garage_mode(true)
+
+
+func _sync_garage_mode(move_focus: bool) -> void:
+	var in_select := _garage_open and _garage_tab == 0
+	var in_custom := _garage_open and _garage_tab == 1
+	if _top_bar != null:
+		_top_bar.visible = not _garage_open
+	if _garage_top_bar != null:
+		_garage_top_bar.visible = _garage_open
+	if _garage_tabs != null:
+		_garage_tabs.select(_garage_tab)
+	if _cta_box != null:
+		_cta_box.visible = not _garage_open
+	if _garage_actions_box != null:
+		_garage_actions_box.visible = in_select
+	if _pager != null:
+		_pager.visible = in_select
+	if _dock != null:
+		_dock.visible = (not _garage_open) or in_select
+	if _hint_start_chip != null:
+		_hint_start_chip.visible = not _garage_open
+	if _hint_back_chip != null:
+		_hint_back_chip.visible = in_select
+	if _panel != null:
+		_panel.visible = (not _garage_open) or in_select
+	if _custom_panel != null:
+		_custom_panel.visible = in_custom
+		if in_custom:
+			_custom_panel.bind_vehicle(_selected_index, SettingsManager.get_vehicle_customization(_selected_index))
+	if _vp_size.x > 0.0 and _vp_size.y > 0.0:
+		apply_layout(_vp_size)
+	if move_focus and is_inside_tree():
+		if in_select and _selected_index >= 0 and _selected_index < _thumb_buttons.size():
+			_thumb_buttons[_selected_index].grab_focus()
+		elif in_custom and _custom_panel != null:
+			_custom_panel.default_focus().grab_focus()
+
+
+func _on_customization_changed(cfg: Dictionary) -> void:
+	SettingsManager.set_vehicle_customization(_selected_index, cfg, true)
+	if _car_instance != null and is_instance_valid(_car_instance):
+		VehicleCustomization.apply_visual_to_showcase(_car_instance, _selected_index, cfg)
+	_refresh_spec_bars(true)
+	_idle_time = 0.0
+
+
+func _on_customization_reset() -> void:
+	var def := SettingsManager.reset_vehicle_customization(_selected_index, true)
+	if _custom_panel != null:
+		_custom_panel.bind_vehicle(_selected_index, def)
+	if _car_instance != null and is_instance_valid(_car_instance):
+		VehicleCustomization.apply_visual_to_showcase(_car_instance, _selected_index, def)
+	_refresh_spec_bars(true)
+	_idle_time = 0.0
+
+
+func is_mode_select_open() -> bool:
+	return _mode_box != null and _mode_box.visible
+
+
+func open_mode_select() -> void:
+	if _leaving or _mode_box == null:
+		return
+	var car_name := str(VehicleCatalog.get_entry(_selected_index)["name_fa"])
+	var cust := SettingsManager.get_vehicle_customization(_selected_index)
+	if _mode_car_label != null:
+		_mode_car_label.text = "%s · شخصی‌سازی‌شده" % car_name if VehicleCustomization.is_modified(cust) else car_name
+	var vp := get_viewport().get_visible_rect().size
+	var mode_portrait := layout_mode == "PORTRAIT" or vp.x < 700.0
+	if _mode_cards_row != null:
+		_mode_cards_row.vertical = mode_portrait
+	if _mode_card != null:
+		_mode_card.custom_minimum_size = Vector2(minf(760.0 if not mode_portrait else 440.0, vp.x - 32.0), 0.0)
+	var show_features := vp.y >= (640.0 if mode_portrait else 500.0)
+	for fb in _mode_feature_boxes:
+		if fb != null:
+			fb.visible = show_features
+	_modals.push(_mode_box, _solo_mode_btn)
+	_animate_overlay_open(_mode_box, _mode_card)
+
+
+func close_mode_select() -> void:
+	if _mode_box != null and _mode_box.visible:
+		_modals.close(_mode_box)
+
+
+func start_lan_lobby() -> void:
 	if _leaving:
 		return
 	_leaving = true
+	if _mode_box != null and _mode_box.visible:
+		_modals.close(_mode_box)
+	if _lan_mode_btn != null:
+		_lan_mode_btn.disabled = true
+	if _start_btn != null:
+		_start_btn.disabled = true
 	SettingsManager.set_selected_vehicle(_selected_index)
 	SettingsManager.save_settings()
 	SceneTransitionLayer.go(get_tree(), LAN_LOBBY_SCENE_PATH, "در حال آماده‌سازی بازی شبکه‌ای…")
 
 
-func _on_start_drive() -> void:
+func _on_lan_pressed() -> void:
+	start_lan_lobby()
+
+
+func start_solo_drive() -> void:
 	if _leaving:
 		return
 	_leaving = true
+	if _mode_box != null and _mode_box.visible:
+		_modals.close(_mode_box)
 	var am := get_node_or_null("/root/AudioManager")
 	if am != null and am.has_method("play_ui_start_drive"):
 		am.call("play_ui_start_drive")
 	SettingsManager.set_selected_vehicle(_selected_index)
 	SettingsManager.save_settings()
+	if _solo_mode_btn != null:
+		_solo_mode_btn.disabled = true
 	if _start_btn != null:
 		_start_btn.disabled = true
 	var car_name := str(VehicleCatalog.get_entry(_selected_index)["name_fa"])
 	SceneTransitionLayer.go(get_tree(), DRIVING_SCENE_PATH, "در حال آماده‌سازی پیست — %s" % car_name)
+
+
+func _on_start_drive() -> void:
+	open_mode_select()
 
 
 ## ← / → from the CTA browse cars without leaving it (RTL: ← = next car,
@@ -1664,7 +2210,7 @@ func _input(event: InputEvent) -> void:
 	if _modals_open() or _leaving:
 		return
 	var focus := get_viewport().gui_get_focus_owner()
-	if focus == _start_btn and focus != null:
+	if not _garage_open and focus == _start_btn and focus != null:
 		if event.is_action_pressed("ui_left"):
 			_step_car(1)
 			get_viewport().set_input_as_handled()
@@ -1681,18 +2227,28 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _leaving:
 		return
-	if event.is_action_pressed("ui_page_left"):
-		_step_car(1)
-		get_viewport().set_input_as_handled()
-		return
-	if event.is_action_pressed("ui_page_right"):
-		_step_car(-1)
-		get_viewport().set_input_as_handled()
-		return
-	if event.is_action_pressed("ui_cancel"):
-		request_quit()
-		get_viewport().set_input_as_handled()
-		return
+	if _garage_open:
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back"):
+			close_garage()
+			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("ui_page_left") or event.is_action_pressed("ui_page_right"):
+			set_garage_tab(1 - _garage_tab)
+			get_viewport().set_input_as_handled()
+			return
+	else:
+		if event.is_action_pressed("ui_page_left"):
+			_step_car(1)
+			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("ui_page_right"):
+			_step_car(-1)
+			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("ui_cancel"):
+			request_quit()
+			get_viewport().set_input_as_handled()
+			return
 	# Turntable drag (mouse, and touch through emulate_mouse_from_touch).
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -1703,12 +2259,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _car_holder != null:
 			_car_holder.rotate_y(mm.relative.x * 0.008)
 			_idle_time = 0.0
-	if event.is_action_pressed("ui_left"):
-		_step_car(1)
-	elif event.is_action_pressed("ui_right"):
-		_step_car(-1)
-	elif event.is_action_pressed("ui_accept"):
-		_on_start_drive()
+	if not _garage_open or _garage_tab == 0:
+		if event.is_action_pressed("ui_left"):
+			_step_car(1)
+		elif event.is_action_pressed("ui_right"):
+			_step_car(-1)
+		elif not _garage_open and event.is_action_pressed("ui_accept"):
+			_on_start_drive()
 
 
 func _process(delta: float) -> void:

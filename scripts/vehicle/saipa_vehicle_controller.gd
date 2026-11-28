@@ -112,6 +112,9 @@ var _wheel_spin_rad: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0
 var _wheel_mesh_instances: Array[MeshInstance3D] = []
 var _phys_wheels: Array[VehicleWheel3D] = []
 var _vis_wheels: Array[Node3D] = []
+var _contact_shadow: MeshInstance3D = null
+var _contact_shadow_mat: StandardMaterial3D = null
+static var _contact_shadow_tex: ImageTexture = null
 
 
 func _ready() -> void:
@@ -129,8 +132,53 @@ func _ready() -> void:
 	if visual_model != null:
 		visual_model.enable_runtime_static_batching()
 	_share_wheel_materials()
+	_setup_contact_shadow()
 	apply_tuning_parameters()
 	_sync_visual_wheels(0.0)
+
+
+static func _get_contact_shadow_texture() -> ImageTexture:
+	if _contact_shadow_tex != null:
+		return _contact_shadow_tex
+	const SZ := 64
+	var img := Image.create(SZ, SZ, false, Image.FORMAT_RGBA8)
+	for y in range(SZ):
+		var ny := (float(y) + 0.5) / float(SZ) * 2.0 - 1.0
+		for x in range(SZ):
+			var nx := (float(x) + 0.5) / float(SZ) * 2.0 - 1.0
+			# Rounded rectangle + elliptical radial falloff mimicking car chassis AO
+			var r_box := pow(absf(nx), 3.2) + pow(absf(ny), 3.8)
+			var r := pow(r_box, 0.30)
+			var a := clampf(1.0 - smoothstep(0.32, 0.98, r), 0.0, 1.0)
+			a = a * a * 0.92
+			img.set_pixel(x, y, Color(0.02, 0.022, 0.028, a))
+	_contact_shadow_tex = ImageTexture.create_from_image(img)
+	return _contact_shadow_tex
+
+
+func _setup_contact_shadow() -> void:
+	if _contact_shadow != null:
+		return
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.60, 5.05)
+	quad.orientation = PlaneMesh.FACE_Y
+	var mat := StandardMaterial3D.new()
+	mat.resource_name = "VehicleContactShadow"
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.albedo_texture = _get_contact_shadow_texture()
+	mat.albedo_color = Color(1.0, 1.0, 1.0, 0.58)
+	mat.render_priority = 1
+	var mi := MeshInstance3D.new()
+	mi.name = "ContactShadow"
+	mi.mesh = quad
+	mi.material_override = mat
+	mi.position = Vector3(0.0, 0.055, 0.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	_contact_shadow = mi
+	_contact_shadow_mat = mat
 
 
 func _share_wheel_materials() -> void:
@@ -173,6 +221,9 @@ func set_graphics_quality_tier(tier: int) -> void:
 	for wmi in _wheel_mesh_instances:
 		if wmi != null:
 			wmi.cast_shadow = cast_mode
+	if _contact_shadow_mat != null:
+		# Stronger contact shadow when directional shadows are disabled on Tier 0; subtle AO on Tier 1/2
+		_contact_shadow_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.74 if tier == 0 else 0.50)
 
 
 func set_spawn_transform(t: Transform3D) -> void:

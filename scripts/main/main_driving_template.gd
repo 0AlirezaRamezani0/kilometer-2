@@ -83,6 +83,10 @@ func spawn_vehicle(index: int) -> SaipaVehicleController:
 		return vehicle
 	new_car.name = "SaipaPrideVehicle" if target_idx == 0 else ("Vehicle_" + str(entry["id"]))
 	add_child(new_car)
+	# Apply per-vehicle visual + performance customization (never touches graphics tier).
+	VehicleCustomization.apply_to_vehicle_controller(
+		new_car, target_idx, SettingsManager.get_vehicle_customization(target_idx), true
+	)
 	# K2-FINAL-003: per-vehicle engine sound, parented to the car so it
 	# frees and pauses with it.
 	var engine_audio := EngineAudio.new()

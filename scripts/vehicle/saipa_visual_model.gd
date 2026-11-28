@@ -72,7 +72,7 @@ const TINY_DETAIL_MESHES: Array[String] = [
 
 @export_range(0.0, 1.0, 0.01) var paint_roughness: float = 0.20
 @export_range(0.0, 1.0, 0.01) var paint_metallic: float = 0.25
-@export_range(0.15, 0.90, 0.01) var window_glass_opacity: float = 0.56
+@export_range(0.15, 0.96, 0.01) var window_glass_opacity: float = 0.56
 @export var headlights_enabled: bool = false:
 	set(value):
 		headlights_enabled = value
@@ -142,6 +142,21 @@ func _find_node_contains(substr: String) -> Node3D:
 	return null
 
 
+const LAMP_MESH_NAMES: Array[String] = [
+	"lightlod",
+	"lenz",
+	"3d_l",
+	"3d_r",
+	"3d-lights",
+	"bump_front_ok",
+	"bump_rear_ok",
+	"bumper_f_ok",
+	"bumper_r_ok",
+]
+
+const CABIN_WINDOW_SPLIT_Y: float = 0.96
+
+
 func _prepare_unique_materials_and_lod() -> void:
 	_paint_primary_materials.clear()
 	_paint_bumper_materials.clear()
@@ -172,23 +187,153 @@ func _prepare_unique_materials_and_lod() -> void:
 
 		if mi.mesh == null:
 			continue
+
+		var rel_tf := _get_transform_relative_to_self(mi)
+		# Split mixed cabin-window + headlight-lens surfaces (Tara & Quick Body mesh)
+		# so window tinting ONLY tints cabin windows and NEVER darkens headlight covers.
+		_split_mixed_glass_surfaces(mi, rel_tf)
+
 		var surf_count := mi.mesh.get_surface_count()
 		for s_idx in range(surf_count):
 			var mat: Material = mi.get_active_material(s_idx)
 			if not (mat is BaseMaterial3D):
 				continue
 			var orig_name := mat.resource_name
+			var stats := _measure_surface_bounds(mi.mesh, s_idx, rel_tf)
+			var is_cabin_glass := _is_cabin_window_surface(orig_name, lower_name, mat as BaseMaterial3D, stats)
+			var is_rear_zone: bool = float(stats["avg_z"]) < -1.0
+			var cache_key := "%d|%d|%d" % [mat.get_instance_id(), 1 if is_cabin_glass else 0, 1 if is_rear_zone else 0]
 			var dup_mat: StandardMaterial3D
-			if seen_map.has(mat):
-				dup_mat = seen_map[mat]
+			if seen_map.has(cache_key):
+				dup_mat = seen_map[cache_key]
 			else:
 				dup_mat = (mat.duplicate() as StandardMaterial3D)
 				if dup_mat == null:
 					continue
 				dup_mat.resource_name = orig_name
-				seen_map[mat] = dup_mat
-				_classify_and_polish_material(dup_mat)
+				seen_map[cache_key] = dup_mat
+				_classify_and_polish_material(dup_mat, is_cabin_glass, is_rear_zone)
 			mi.set_surface_override_material(s_idx, dup_mat)
+
+
+func _measure_surface_bounds(mesh: Mesh, surf_idx: int, rel_tf: Transform3D) -> Dictionary:
+	var arr := mesh.surface_get_arrays(surf_idx)
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	if verts.is_empty():
+		return {"min_y": 0.0, "max_y": 0.0, "avg_y": 0.0, "avg_z": 0.0}
+	var min_y := 1e9
+	var max_y := -1e9
+	var sum_y := 0.0
+	var sum_z := 0.0
+	for v in verts:
+		var wv := rel_tf * v
+		if wv.y < min_y:
+			min_y = wv.y
+		if wv.y > max_y:
+			max_y = wv.y
+		sum_y += wv.y
+		sum_z += wv.z
+	var inv_n := 1.0 / float(verts.size())
+	return {"min_y": min_y, "max_y": max_y, "avg_y": sum_y * inv_n, "avg_z": sum_z * inv_n}
+
+
+func _is_cabin_window_surface(orig_name: String, mesh_lower: String, bm: BaseMaterial3D, stats: Dictionary) -> bool:
+	var mname := orig_name.to_lower()
+	if mname == "glass_000000_a181":
+		return true
+	if not (mname == "glass" or mname.begins_with("glass.")):
+		return false
+	if LAMP_MESH_NAMES.has(mesh_lower):
+		return false
+	if bm.albedo_texture != null:
+		var tex_name := bm.albedo_texture.resource_path.get_file().to_lower()
+		if tex_name.contains("rear_light") or tex_name.contains("glassr") or tex_name.contains("glassw"):
+			return false
+	var is_red_lamp := bm.albedo_texture == null and bm.albedo_color.r > 0.70 and bm.albedo_color.g < 0.25
+	if is_red_lamp:
+		return false
+	return float(stats["avg_y"]) >= CABIN_WINDOW_SPLIT_Y
+
+
+func _split_mixed_glass_surfaces(mi: MeshInstance3D, rel_tf: Transform3D) -> void:
+	if mi.mesh == null:
+		return
+	var surf_count := mi.mesh.get_surface_count()
+	var needs_split: Array[int] = []
+	for s_idx in range(surf_count):
+		var mat := mi.get_active_material(s_idx)
+		if not (mat is BaseMaterial3D):
+			continue
+		var mname := mat.resource_name.to_lower()
+		if not (mname == "glass" or mname.begins_with("glass.")):
+			continue
+		var stats := _measure_surface_bounds(mi.mesh, s_idx, rel_tf)
+		if float(stats["max_y"]) >= 1.05 and float(stats["min_y"]) <= 0.88:
+			needs_split.append(s_idx)
+	if needs_split.is_empty():
+		return
+
+	var new_mesh := ArrayMesh.new()
+	var new_mats: Array[Material] = []
+	for s_idx in range(surf_count):
+		var orig_mat := mi.get_active_material(s_idx)
+		if not needs_split.has(s_idx):
+			var st_copy := SurfaceTool.new()
+			st_copy.begin(Mesh.PRIMITIVE_TRIANGLES)
+			st_copy.append_from(mi.mesh, s_idx, Transform3D.IDENTITY)
+			st_copy.commit(new_mesh)
+			new_mats.append(orig_mat)
+			continue
+
+		var arr := mi.mesh.surface_get_arrays(s_idx)
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		var indices: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var tri_count := indices.size() / 3 if not indices.is_empty() else verts.size() / 3
+
+		var st_cabin := SurfaceTool.new()
+		st_cabin.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var st_lamp := SurfaceTool.new()
+		st_lamp.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var cabin_tris := 0
+		var lamp_tris := 0
+
+		for t in range(tri_count):
+			var i0 := indices[t * 3] if not indices.is_empty() else t * 3
+			var i1 := indices[t * 3 + 1] if not indices.is_empty() else t * 3 + 1
+			var i2 := indices[t * 3 + 2] if not indices.is_empty() else t * 3 + 2
+			var cy := ((rel_tf * verts[i0]).y + (rel_tf * verts[i1]).y + (rel_tf * verts[i2]).y) / 3.0
+			var target_st := st_cabin if cy >= CABIN_WINDOW_SPLIT_Y else st_lamp
+			if cy >= CABIN_WINDOW_SPLIT_Y:
+				cabin_tris += 1
+			else:
+				lamp_tris += 1
+			for idx in [i0, i1, i2]:
+				if idx < norms.size():
+					target_st.set_normal(norms[idx])
+				if idx < uvs.size():
+					target_st.set_uv(uvs[idx])
+				target_st.add_vertex(verts[idx])
+
+		if cabin_tris > 0:
+			st_cabin.commit(new_mesh)
+			new_mats.append(orig_mat)
+		if lamp_tris > 0:
+			st_lamp.commit(new_mesh)
+			var lamp_mat := StandardMaterial3D.new()
+			lamp_mat.resource_name = "clear_light_glass"
+			lamp_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			lamp_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			lamp_mat.albedo_color = Color(0.96, 0.98, 1.0, 0.15)
+			lamp_mat.roughness = 0.02
+			lamp_mat.metallic = 0.06
+			lamp_mat.metallic_specular = 0.96
+			new_mats.append(lamp_mat)
+
+	mi.mesh = new_mesh
+	for i in range(new_mats.size()):
+		mi.set_surface_override_material(i, new_mats[i])
 
 
 func set_vehicle_lod_tier(tier: int) -> void:
@@ -330,7 +475,7 @@ func _update_headlights() -> void:
 		hm.emission_energy_multiplier = 1.15 if headlights_enabled else 0.0
 
 
-func _classify_and_polish_material(mat: StandardMaterial3D) -> void:
+func _classify_and_polish_material(mat: StandardMaterial3D, is_cabin_glass: bool = false, is_rear_zone: bool = false) -> void:
 	var mname := mat.resource_name.to_lower()
 
 	if mname == "paint_primary" or mname == "primary" or mname.begins_with("primary."):
@@ -342,7 +487,7 @@ func _classify_and_polish_material(mat: StandardMaterial3D) -> void:
 	elif mname == "paint_secondary":
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_trim_materials.append(mat)
-	elif mname == "glass_000000_a181":
+	elif is_cabin_glass:
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mat.roughness = 0.03
@@ -350,9 +495,25 @@ func _classify_and_polish_material(mat: StandardMaterial3D) -> void:
 		mat.metallic_specular = 0.90
 		_window_glass_materials.append(mat)
 	elif mname == "glass" or mname.begins_with("glass.") or mname == "clear_light_glass":
+		# Automotive headlight / foglight / taillight polycarbonate lens — NEVER tinted by cabin window tint!
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.metallic_specular = 0.88
+		mat.roughness = 0.04
+		mat.metallic = 0.06
+		mat.metallic_specular = 0.94
+		var tex_name := mat.albedo_texture.resource_path.get_file().to_lower() if mat.albedo_texture != null else ""
+		var is_red_lens := (mat.albedo_texture == null and mat.albedo_color.r > 0.70 and mat.albedo_color.g < 0.25) \
+			or tex_name.contains("rear_light") or tex_name.contains("glassr")
+		if is_red_lens:
+			if mat.albedo_texture != null:
+				mat.albedo_color = Color(1.0, 0.95, 0.95, 0.78)
+		elif tex_name.contains("glassw"):
+			mat.albedo_color = Color(0.96, 0.98, 1.0, 0.28)
+		else:
+			# Clear polycarbonate cover (fixes dark/smoked untextured lamp covers on Pride 132, Megan, Quick, Tara)
+			mat.albedo_texture = null
+			mat.albedo_color = Color(0.96, 0.98, 1.0, 0.15)
+			mat.roughness = 0.02
 	elif mname.begins_with("glass_") or mname.begins_with("lamp_"):
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -364,7 +525,7 @@ func _classify_and_polish_material(mat: StandardMaterial3D) -> void:
 			_taillight_materials.append(mat)
 		elif mname.contains("headlamp"):
 			_headlamp_materials.append(mat)
-	elif mname == "tex_vehiclelights" or mname.contains("rear light") or mname.contains("breaklight") or mname == "3d-lights.5" or mname == "boot.2":
+	elif mname == "tex_vehiclelights" or mname.contains("rear light") or mname.contains("breaklight") or mname == "3d-lights.5" or mname == "boot.2" or (mname.contains("front light") and is_rear_zone):
 		mat.emission_enabled = true
 		mat.emission = Color(0.90, 0.08, 0.05)
 		mat.emission_energy_multiplier = 0.20
@@ -377,24 +538,54 @@ func _classify_and_polish_material(mat: StandardMaterial3D) -> void:
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 
+func apply_customization_appearance(paint_color: Color, roughness: float, metallic: float, glass_opacity: float) -> void:
+	body_paint_color = paint_color
+	secondary_trim_color = paint_color
+	paint_roughness = clampf(roughness, 0.0, 1.0)
+	paint_metallic = clampf(metallic, 0.0, 1.0)
+	window_glass_opacity = clampf(glass_opacity, 0.15, 0.96)
+	if is_inside_tree():
+		_apply_material_tuning()
+
+
 func _apply_material_tuning() -> void:
+	var use_clearcoat := paint_roughness < 0.45
+	var cc_strength := 0.38 if paint_metallic >= 0.85 else 0.72
 	for pmat in _paint_primary_materials:
 		pmat.albedo_color = body_paint_color
 		pmat.metallic = paint_metallic
 		pmat.roughness = paint_roughness
-		pmat.metallic_specular = 0.78
+		pmat.metallic_specular = 0.88 if use_clearcoat else 0.55
+		pmat.clearcoat_enabled = use_clearcoat
+		if use_clearcoat:
+			pmat.clearcoat = cc_strength
+			pmat.clearcoat_roughness = 0.12
 	for bmat in _paint_bumper_materials:
 		bmat.albedo_color = body_paint_color
 		bmat.metallic = maxf(0.10, paint_metallic - 0.10)
 		bmat.roughness = minf(1.0, paint_roughness + 0.08)
-		bmat.metallic_specular = 0.72
+		bmat.metallic_specular = 0.80 if use_clearcoat else 0.50
+		bmat.clearcoat_enabled = use_clearcoat
+		if use_clearcoat:
+			bmat.clearcoat = cc_strength * 0.85
+			bmat.clearcoat_roughness = 0.16
 	for tmat in _trim_materials:
 		tmat.albedo_color = secondary_trim_color
-		tmat.metallic = 0.25
-		tmat.roughness = 0.20
-		tmat.metallic_specular = 0.75
+		tmat.metallic = paint_metallic
+		tmat.roughness = paint_roughness
+		tmat.metallic_specular = 0.82 if use_clearcoat else 0.52
+		tmat.clearcoat_enabled = use_clearcoat
+		if use_clearcoat:
+			tmat.clearcoat = cc_strength * 0.90
+			tmat.clearcoat_roughness = 0.14
 	for gmat in _window_glass_materials:
-		gmat.albedo_color = Color(0.04, 0.045, 0.055, window_glass_opacity)
+		# For textured window materials (Tara/Megan), darken RGB as tint increases
+		# so the glass visibly tints without erasing its baked border texture.
+		if gmat.albedo_texture != null:
+			var shade := clampf(1.18 - window_glass_opacity * 1.10, 0.06, 0.92)
+			gmat.albedo_color = Color(shade, shade * 1.02, shade * 1.06, window_glass_opacity)
+		else:
+			gmat.albedo_color = Color(0.04, 0.045, 0.055, window_glass_opacity)
 
 
 var _last_brake_energy: float = -1.0

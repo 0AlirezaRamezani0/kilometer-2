@@ -5,30 +5,33 @@
 [ext_resource type="PackedScene" path="res://assets/track/desert_ground.glb" id="4_ground"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
-sky_top_color = Color(0.243, 0.435, 0.702, 1)
-sky_energy_multiplier = 1.0
-sun_angle_max = 24.0
-sun_curve = 0.12
-sky_horizon_color = Color(0.686, 0.729, 0.780, 1)
-ground_bottom_color = Color(0.365, 0.310, 0.243, 1)
-ground_horizon_color = Color(0.686, 0.729, 0.780, 1)
+sky_top_color = Color(0.180, 0.392, 0.722, 1)
+sky_horizon_color = Color(0.765, 0.776, 0.792, 1)
+sky_energy_multiplier = 1.08
+sun_angle_max = 18.0
+sun_curve = 0.09
+ground_bottom_color = Color(0.325, 0.275, 0.212, 1)
+ground_horizon_color = Color(0.750, 0.742, 0.725, 1)
 
 [sub_resource type="Sky" id="Sky_1"]
 sky_material = SubResource("ProceduralSkyMaterial_1")
+radiance_size = 1
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 2
 sky = SubResource("Sky_1")
-ambient_light_source = 2
+ambient_light_source = 3
 ambient_light_color = Color(0.945, 0.902, 0.827, 1)
-ambient_light_energy = 0.62
+ambient_light_sky_contribution = 0.78
+ambient_light_energy = 0.48
+reflected_light_source = 2
 fog_enabled = true
 fog_light_color = Color(0.792, 0.792, 0.784, 1)
 fog_light_energy = 0.95
 fog_density = 0.00085
 fog_sky_affect = 0.35
 tonemap_mode = 3
-tonemap_exposure = 1.0
+tonemap_exposure = 0.90
 
 [node name="EngineeredTestTrack" type="Node3D"]
 script = ExtResource("1_track")
@@ -37,16 +40,19 @@ script = ExtResource("1_track")
 environment = SubResource("Environment_1")
 
 [node name="SunLight" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.866025, 0.25, 0.433013, 0.0, 0.866025, -0.5, -0.5, 0.433013, 0.75, 0, 46, 0)
-light_color = Color(1.0, 0.945, 0.847, 1)
-light_energy = 1.75
+transform = Transform3D(0.669131, 0.457526, -0.585606, 0.000000, 0.788011, 0.615661, 0.743145, -0.411958, 0.527282, 0, 46, 0)
+light_color = Color(1.0, 0.945, 0.855, 1)
+light_energy = 1.32
 light_angular_distance = 1.4
 shadow_enabled = true
-shadow_bias = 0.03
-shadow_normal_bias = 1.2
-shadow_blur = 1.8
+shadow_bias = 0.055
+shadow_normal_bias = 1.8
+shadow_blur = 1.4
 directional_shadow_mode = 1
-directional_shadow_max_distance = 90.0
+directional_shadow_split_1 = 0.24
+directional_shadow_fade_start = 0.8
+directional_shadow_max_distance = 85.0
+directional_shadow_pancake_size = 25.0
 
 [node name="Terrain" type="Node3D" parent="."]
 

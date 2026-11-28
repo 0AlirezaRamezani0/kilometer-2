@@ -8,8 +8,8 @@ extends RefCounted
 ## Change `BUILD` here, then run `python3 tools/sync_version.py` from the
 ## project root to push the value into export_presets.cfg and the docs.
 
-const BASE := "v0.3"
-const TRACK := "b2-android-lan"
+const BASE := "v0.3.1"
+const TRACK := ""
 ## Android/Play versionCode — must only ever increase.
 ## v0.1-b2 was an undelivered redesign branch (session 1); b3 skips to code 3
 ## so the versionCode stays monotonic even if a b2 build was ever installed.
@@ -34,6 +34,11 @@ const TRACK := "b2-android-lan"
 ## non-Gradle export, ENet explicit IPv4 0.0.0.0 bind & reconnect slots, /24 unicast discovery
 ## sweep bypassing Wi-Fi broadcast filters, reliable _ack_vehicle handshake eliminating async
 ## scene-load sync deadlock, Basis orthonormalization, and live lobby IP refresh) uses code 14.
-const CODE := 14
-const BUILD := BASE + "-" + TRACK
+## v0.3.1 (Unified Garage submenu + per-vehicle visual/Jolt tuning & LAN sync, 6-car engine
+## audio/UV/glass-lamp/collision polish, two-card Solo/LAN Mode Selection modal, seamless black
+## asphalt road PBR pipeline, zero-FPS-drop sky IBL/clearcoat/contact-shadow & shadow-caster
+## pruning, SoA telemetry optimization, 42.6% lossless asset size reduction, AI-friendly source
+## index & 4 Godot 4.7 optimization skills) uses code 15.
+const CODE := 15
+const BUILD := BASE if TRACK == "" else (BASE + "-" + TRACK)
 const DISPLAY := "K2 · " + BUILD

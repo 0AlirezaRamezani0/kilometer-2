@@ -23,7 +23,7 @@ Design invariants (enforced by tests, do not break them):
 | Path | Contents |
 |---|---|
 | `project.godot` | Engine config: main scene, input actions, GL Compatibility, Jolt, 60 Hz physics |
-| `export_presets.cfg` | Android preset (`k2-v0.3-b2-android-lan-arm64.apk`, `v0.3-b2-android-lan` / code 14); excludes `tests/`, `tools/`, `qa/`, `reports/` |
+| `export_presets.cfg` | Android preset (`k2-v0.3.1-arm64.apk`, `v0.3.1` / code 15); excludes `tests/`, `tools/`, `qa/`, `reports/` |
 | `scenes/main/` | `main_driving_template.tscn` — the playable scene (5 root nodes; content code-driven) |
 | `scenes/multiplayer/` | `lan_lobby.tscn`, `lan_game.tscn` — 2-player local Wi-Fi / hotspot LAN lobby and driving scene |
 | `scenes/ui/` | `main_menu.tscn`, `settings_panel.tscn`, `vehicle_hud.tscn`, `loading_screen.tscn` (thin scenes: root node + script) |
@@ -31,11 +31,12 @@ Design invariants (enforced by tests, do not break them):
 | `scenes/camera/` | `vehicle_camera_rig.tscn` (SpringArm3D + Camera3D) |
 | `scenes/track/` | `test_track.tscn` |
 | `scenes/preview/` | `asset_integration_preview.tscn` — studio scene used by the carpack integration suite |
-| `scripts/` | Mirrors `scenes/` (`audio/ camera/ main/ multiplayer/ preview/ track/ ui/ vehicle/`). 30 production scripts |
+| `scripts/` | Mirrors `scenes/` (`audio/ camera/ main/ multiplayer/ preview/ track/ ui/ vehicle/`). 32 production scripts (see `PROJECT_INDEX.md`) |
 | `assets/fonts/` | Estedad + Changa (used), Vazirmatn (kept, unused) + OFL licenses |
 | `assets/vehicle/` | Sport Pride `saipa_pride_body/wheel.glb` + extracted textures |
 | `assets/vehicle/carpack/veh_01…05/` | Per-vehicle `*_body.glb`, `*_wheel.glb`, extracted textures |
-| `tests/` | 20 headless SceneTree suites, 900+ checks |
+| `assets/track/textures/` | Seamless black asphalt PBR maps (`road_asphalt_albedo.jpg`, `normal.png`, `roughness.png`) |
+| `tests/` | 21 headless SceneTree suites, 970+ checks |
 | `tools/` | `capture_previews.gd` — screenshot tool (dev-only, export-excluded) |
 | `reports/` | `screenshots/` (16 review images), `physics_metrics.json`, `integration_metrics.json` (test outputs) |
 

@@ -14,6 +14,7 @@ extends RefCounted
 
 const SAVE_PATH := "user://kilometer2_settings.cfg"
 const SECTION := "kilometer2"
+const CUSTOM_SECTION := "vehicle_customization"
 
 ## UI scale range (Window.content_scale_factor). The base canvas is 1280x720;
 ## every screen reflows down to a 480 px tall logical canvas (150 %).
@@ -52,6 +53,8 @@ static var reduce_motion: bool = false
 static var show_perf: bool = false # B8: dev telemetry is opt-in, not shown to players by default
 static var show_cam_diag: bool = false
 static var selected_vehicle_index: int = 0
+## Per-vehicle customization configs, keyed by VehicleCatalog id.
+static var vehicle_customizations: Dictionary = {}
 static var _loaded: bool = false
 static var _defaults_applied: bool = false
 
@@ -121,6 +124,12 @@ static func load_settings() -> void:
 	show_perf = bool(cfg.get_value(SECTION, "show_perf", show_perf))
 	show_cam_diag = bool(cfg.get_value(SECTION, "show_cam_diag", show_cam_diag))
 	selected_vehicle_index = posmod(int(cfg.get_value(SECTION, "selected_vehicle_index", selected_vehicle_index)), VehicleCatalog.get_count())
+	vehicle_customizations.clear()
+	if cfg.has_section(CUSTOM_SECTION):
+		for i in range(VehicleCatalog.get_count()):
+			var vid := str(VehicleCatalog.get_entry(i)["id"])
+			if cfg.has_section_key(CUSTOM_SECTION, vid):
+				vehicle_customizations[vid] = VehicleCustomization.sanitize(cfg.get_value(CUSTOM_SECTION, vid, {}))
 	_loaded = true
 
 
@@ -153,6 +162,8 @@ static func save_settings() -> int:
 	cfg.set_value(SECTION, "show_perf", show_perf)
 	cfg.set_value(SECTION, "show_cam_diag", show_cam_diag)
 	cfg.set_value(SECTION, "selected_vehicle_index", selected_vehicle_index)
+	for vid in vehicle_customizations.keys():
+		cfg.set_value(CUSTOM_SECTION, str(vid), VehicleCustomization.sanitize(vehicle_customizations[vid]))
 	return cfg.save(SAVE_PATH)
 
 
@@ -185,6 +196,32 @@ static func set_selected_vehicle(index: int) -> void:
 	ensure_loaded()
 	selected_vehicle_index = posmod(index, VehicleCatalog.get_count())
 	save_settings()
+
+
+static func get_vehicle_customization(index: int) -> Dictionary:
+	ensure_loaded()
+	var vid := str(VehicleCatalog.get_entry(index)["id"])
+	if vehicle_customizations.has(vid):
+		return VehicleCustomization.sanitize(vehicle_customizations[vid])
+	return VehicleCustomization.default_config()
+
+
+static func set_vehicle_customization(index: int, cfg: Dictionary, save_now: bool = true) -> void:
+	ensure_loaded()
+	var vid := str(VehicleCatalog.get_entry(index)["id"])
+	vehicle_customizations[vid] = VehicleCustomization.sanitize(cfg)
+	if save_now:
+		save_settings()
+
+
+static func reset_vehicle_customization(index: int, save_now: bool = true) -> Dictionary:
+	ensure_loaded()
+	var vid := str(VehicleCatalog.get_entry(index)["id"])
+	var def := VehicleCustomization.default_config()
+	vehicle_customizations[vid] = def
+	if save_now:
+		save_settings()
+	return def
 
 
 static func _tree() -> SceneTree:

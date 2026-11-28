@@ -11,7 +11,7 @@ All audio assets in Kilometer 2 are loudness-matched (`44.1 kHz Ogg Vorbis`, tru
 
 ## 2. Per-Vehicle Core Engine Loops (`assets/audio/engine/`)
 - `engine_sport_pride.ogg`, `engine_tara.ogg`, `engine_megan.ogg`, `engine_pride132.ogg`, `engine_quick.ogg`, `engine_samand.ogg`
-- Six byte-distinct, loudness-matched (`-20 dBFS RMS`) engine recordings carried forward from K2-FINAL-003 (CC0 / CC-BY 3.0).
+- Six byte-distinct, loudness-matched (`-20 dBFS` flat RMS, `-21.8` to `-24.2 dBFS` A-weighted, `-20.6` to `-22.8 dBFS` above 180 Hz for mobile speaker clarity) engine recordings carried forward from K2-FINAL-003 (CC0 / CC-BY 3.0), with `engine_samand.ogg` remastered as a 1.7L EF7 16V DOHC 4-cylinder loop (CC0 / Kilometer 2 Audio Pipeline) and `engine_tara.ogg` EQ-balanced to match the full lineup's perceived loudness.
 
 ## 3. Vehicle Dynamics & World SFX (`assets/audio/sfx/`)
 | File | Source | Author | License | Notes |

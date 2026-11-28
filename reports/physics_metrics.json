@@ -1,0 +1,61 @@
+{
+	"braking_from_60kmh_dry": {
+		"entry_speed_kmh": 60.19,
+		"stopping_distance_m": 14.78,
+		"stopping_time_s": 1.9,
+		"yaw_deviation_deg": 0.01
+	},
+	"bump_traversal": {
+		"peak_bump_chassis_y_m": 0.384,
+		"post_bump_contacts": 4,
+		"post_bump_up_dot": 0.999,
+		"post_bump_z_m": 30.44
+	},
+	"flat_acceleration_5s": {
+		"distance_5s_m": 56.56,
+		"lateral_drift_m": 0.024,
+		"min_grounded_wheels": 4,
+		"speed_5s_kmh": 71.93
+	},
+	"high_speed_cornering_70kmh": {
+		"max_body_roll_deg": 2.18,
+		"min_grounded_wheels": 4,
+		"min_up_dot": 0.9993
+	},
+	"low_friction_braking_comparison": {
+		"observed_surface_grip": 0.28,
+		"wet_entry_speed_kmh": 52.1,
+		"wet_normalized_60kmh_stop_dist_m": 21.7,
+		"wet_raw_stop_dist_m": 16.26,
+		"wet_vs_dry_distance_ratio": 1.47
+	},
+	"low_speed_steering_symmetry": {
+		"left_turn_x_m": 3.93,
+		"right_turn_x_m": -3.92
+	},
+	"reset_safety": {
+		"post_reset_angular_speed_rad_s": 0.002,
+		"post_reset_linear_speed_mps": 0.194,
+		"post_reset_pos_error_m": 0.006
+	},
+	"reverse_test": {
+		"gear_label": "R",
+		"reverse_speed_kmh": 21.33,
+		"z_displacement_m": -12.88
+	},
+	"slope_climb_10deg": {
+		"final_z_m": 34.51,
+		"peak_height_reached_m": 3.7
+	},
+	"static_equilibrium": {
+		"grounded_wheels": 4,
+		"idle_speed_kmh": 0.0,
+		"settled_chassis_y_m": 0.0,
+		"visual_wheels_right_handed_det_pos1": true
+	},
+	"wall_collision": {
+		"transforms_finite": true,
+		"vehicle_final_z_m": 23.47,
+		"wall_face_z_m": 29.4
+	}
+}

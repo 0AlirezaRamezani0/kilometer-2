@@ -19,7 +19,7 @@ can_sleep = false
 script = ExtResource("1_ctrl")
 
 [node name="CollisionLowerHull" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.04)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0.04)
 shape = SubResource("BoxShape3D_lower")
 
 [node name="CollisionUpperCabin" type="CollisionShape3D" parent="."]

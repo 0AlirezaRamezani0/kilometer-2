@@ -1,0 +1,10 @@
+{
+	"failed": 0,
+	"fixed_camera_pivot_lag_m": 0.1937,
+	"passed": 50,
+	"project": "Kilometer 2",
+	"touch_peak_speed_kmh": 49.83,
+	"visited_camera_modes": [
+		"FOLLOW"
+	]
+}

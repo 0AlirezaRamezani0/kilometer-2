@@ -31,7 +31,11 @@ var _last_sync_msec: int = 0
 var _outlier_count: int = 0
 var _outlier_origin := Vector3.ZERO
 var _partner_acked := false
+var _partner_custom_acked := false
 var _own_idx := 0
+var _own_custom: Dictionary = {}
+var _remote_idx := 0
+var _remote_custom: Dictionary = {}
 var _tick := 0
 
 
@@ -42,10 +46,12 @@ func _ready() -> void:
 	_rig = $VehicleCameraRig
 	_hud = $VehicleHud
 	_own_idx = SettingsManager.selected_vehicle_index
+	_own_custom = SettingsManager.get_vehicle_customization(_own_idx)
 	var own_id := multiplayer.get_unique_id()
 	var own_slot := 0 if (own_id == 1) else 1
 	_local_car = _spawn_car(_own_idx, own_slot, true)
 	_local_car.name = "Player_%d" % own_id
+	VehicleCustomization.apply_to_vehicle_controller(_local_car, _own_idx, _own_custom, true)
 	_rig.bind_vehicle(_local_car)
 	_hud.bind_systems(_local_car, _rig, _track, self)
 	_hud.apply_graphics_quality(SettingsManager.graphics_tier)
@@ -56,6 +62,7 @@ func _ready() -> void:
 	_local_car.vehicle_reset_completed.connect(_on_local_reset)
 	if _session_active():
 		rpc("_announce_vehicle", _own_idx)
+		rpc("_announce_customization", VehicleCustomization.pack_for_lan(_own_custom))
 
 
 func _exit_tree() -> void:
@@ -115,6 +122,23 @@ func _ack_vehicle() -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
+func _ack_customization() -> void:
+	if _is_partner(multiplayer.get_remote_sender_id()):
+		_partner_custom_acked = true
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _announce_customization(raw_cfg: Dictionary) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if not _is_partner(sender):
+		return
+	rpc_id(sender, "_ack_customization")
+	_remote_custom = VehicleCustomization.sanitize(raw_cfg)
+	if _remote_car != null:
+		VehicleCustomization.apply_to_vehicle_controller(_remote_car, _remote_idx, _remote_custom, false)
+
+
+@rpc("any_peer", "call_remote", "reliable")
 func _announce_vehicle(idx: int) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if not _is_partner(sender):
@@ -126,10 +150,13 @@ func _announce_vehicle(idx: int) -> void:
 	rpc_id(sender, "_ack_vehicle")
 	if _remote_car != null:
 		return
+	_remote_idx = idx
 	var remote_slot := 0 if sender == 1 else 1
 	_remote_slot_tf = _slot_transform(remote_slot)
 	_remote_car = _spawn_car(idx, remote_slot, false)
 	_remote_car.name = "Player_%d" % sender
+	if not _remote_custom.is_empty():
+		VehicleCustomization.apply_to_vehicle_controller(_remote_car, _remote_idx, _remote_custom, false)
 	if _remote_has_state:
 		_remote_car.global_transform = _remote_target
 		_remote_car.reset_physics_interpolation()
@@ -193,6 +220,8 @@ func _physics_process(_delta: float) -> void:
 		return
 	if not _partner_acked and _tick % 15 == 0:
 		rpc("_announce_vehicle", _own_idx)
+	if not _partner_custom_acked and _tick % 15 == 0:
+		rpc("_announce_customization", VehicleCustomization.pack_for_lan(_own_custom))
 	if _tick % 2 == 0:
 		rpc("_sync_state", _local_car.global_transform.orthonormalized())
 

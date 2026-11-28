@@ -1,6 +1,40 @@
 # Changelog (`CHANGELOG.md`)
 All notable changes to Kilometer 2 are documented in this file.
 
+## [v0.3.1] — Garage Customization, Mode Selection, Asphalt Road & Performance — 2026-11-28
+
+Version **v0.3.1**, Android versionCode **15**. Major feature, visual-fidelity, performance, and repository-efficiency release: adds the Unified Garage & per-vehicle customization/tuning system (with LAN sync), redesigns the Play Mode Selection flow (Solo / LAN), upgrades the main desert road with a seamless black asphalt PBR material and zero-FPS-drop shadows/reflections, cuts source size by **42.6%** without removing any files or features, and adds an AI-agent repository index + 4 Godot 4.7 optimization skills.
+
+### Added
+- **Repository Optimization & AI-Agent Ergonomics (`PROJECT_INDEX.md`, `AGENTS.md`, `assets/`):**
+  - Reduced repository size from **91.04 MB → 52.24 MB (-42.6%, -38.80 MB)** with **zero file deletions** by re-encoding opaque embedded GLB diffuse images (-15.39 MB across 13 GLBs; geometry, UVs, normals, and materials untouched) and high-quality optimizing 127 standalone PNGs (-23.40 MB; normal/roughness maps kept lossless).
+  - Added [`PROJECT_INDEX.md`](PROJECT_INDEX.md) and refreshed [`AGENTS.md`](AGENTS.md) with a fast AI-agent lookup map of every autoload, scene, script, public API, signal, invariant, skill (30 total), and test suite.
+- **Godot 4.7 Optimization Skills (`.agents/skills/`):** Added four project-tailored performance skills: `godot-gl-compatibility-optimization`, `godot-shadows-and-reflections-budget`, `godot-gdscript-hotpath-optimization`, and `godot-road-and-environment-materials`.
+- **Seamless Black Asphalt Main Road (`assets/track/textures/road_asphalt_*.{jpg,png}`, `scripts/track/desert_circuit.gd`):** Processed the uploaded road texture into a seamlessly tileable `1024²` VRAM-compressed albedo + `512²` normal & roughness maps with mipmaps and anisotropic filtering, mapped via load-time planar world-scale XZ UVs (`3.8 m` tile, single texture tap per pixel).
+- **Zero-FPS-Drop Shadows, Reflections & Performance (`scenes/track/test_track.tscn`, `scripts/track/desert_circuit.gd`, `scripts/vehicle/saipa_visual_model.gd`, `scripts/vehicle/saipa_vehicle_controller.gd`):**
+  - Baked-once Sky IBL reflections (`Sky.RADIANCE_SIZE_128`, `AMBIENT_SOURCE_SKY`, `REFLECTION_SOURCE_SKY`) and automotive `clearcoat` on glossy/metallic vehicle paint (automatically off on matte finishes).
+  - 2-triangle statically-cached underbody `ContactShadow` under every drivable vehicle (grounds cars even on Tier 0 Mobile Fast when directional shadows are off).
+  - Pruned `cast_shadow` on the `24,200`-tri desert floor and `2,136`-tri road deck (~95% fewer directional shadow-pass triangles per frame + zero self-shadow acne), and tightened directional sun angle + shadow bias/split tuning.
+  - Optimized `DesertCircuit.update_telemetry()` with SoA `PackedFloat32Array` caches and spatial-coherence window search (~`5.3 µs/tick`, eliminating 3× per-tick Dictionary full-track scans).
+- **Play Mode Selection Overlay (`scripts/ui/main_menu.gd`):** Removed the standalone LAN button from the main menu dock and added a motorsport two-card **«انتخاب حالت بازی»** modal (side-by-side on landscape/desktop, stacked on portrait) triggered by «شروع رانندگی» offering **«رانندگی تک‌نفره»** (vermilion accent card → loading screen → solo driving) and **«چندنفره شبکه‌ای (LAN)»** (cyan accent card → LAN multiplayer lobby), complete with an active vehicle status pill, mode feature highlights, and interactive focus/hover card borders.
+- **Unified Garage Submenu (`scripts/ui/main_menu.gd`):** Decluttered the main menu bottom dock by moving the 6-vehicle selector strip out of the main screen into a dedicated **«گاراژ و خودروها»** submenu (`GarageButton`) over the live 3D showroom turntable, with two tabs: **«انتخاب خودرو»** (6 vehicles + quick customize/confirm actions) and **«شخصی‌سازی»** (live appearance & performance tuning).
+- **Per-Vehicle Customization System (`scripts/vehicle/vehicle_customization.gd`, `scripts/ui/vehicle_customization_panel.gd`):**
+  - Appearance: 12 body paint presets (factory + 11 colors), 4 finishes (gloss, metallic, matte, chrome), 5 window tint levels across all 6 vehicles, 8 wheel rim colors (targeted cleanly per vehicle rim mesh without tinting tires), and 4 ride-height/stance levels (slammed to off-road).
+  - Performance tuning: engine stage (up to +30% force / +18% top speed), brakes, suspension stiffness/damping/anti-roll, and tire grip — live-updating showroom spec bars and Jolt vehicle physics in driving.
+  - Reset-to-factory button and live «شخصی‌سازی‌شده» badge on the main-menu hero card.
+- **Persistence & LAN Sync (`scripts/ui/settings_manager.gd`, `scripts/main/main_driving_template.gd`, `scripts/multiplayer/lan_game.gd`):**
+  - Saved per vehicle ID under `[vehicle_customization]` in `user://kilometer2_settings.cfg`.
+  - Applied automatically in showroom, solo driving (visual + Jolt physics), and LAN multiplayer (reliable `_announce_customization` / `_ack_customization` RPC with strict sanitization, visual-only on kinematic remote replicas).
+- **Automated Tests (`tests/test_garage_customization.gd`):** 38 new headless checks covering main-menu decluttering, Garage submenu navigation/focus/Esc handling, live 3D material & stance updates across all 6 vehicles, performance tuning physics application, per-car persistence, responsive landscape/portrait bounds, and LAN RPC hardening.
+
+### Changed
+- `scripts/vehicle/saipa_visual_model.gd`: separated cabin window glass from headlight, foglight, and taillight lens glass across all 6 vehicles (including triangle-level splitting of mixed `Body` glass surfaces on IKCO Tara and SAIPA Quick, and crystal-clear polycarbonate lamp covers on Megan, Pride 132, Tara, and Quick), added `apply_customization_appearance()`, and synced secondary trim color/finish with body paint.
+
+### Fixed
+- **Samand EF7 & Tara Engine Audio (`assets/audio/engine/engine_samand.ogg`, `engine_tara.ogg`):** Remastered `engine_samand.ogg` (previously 97.7% sub-80 Hz / -53.5 dB above 180 Hz, making Samand EF7 effectively silent on phone and desktop speakers) into a rich 1.7L EF7 16V DOHC 4-cylinder loop (+31.9 dB phone-speaker recovery), and gently EQ-balanced `engine_tara.ogg` so all 6 vehicles match within ±1.2 dB perceived loudness.
+- **Pride 132 Rear Taillight Material / UVs (`assets/vehicle/carpack/veh_03_pride_132/veh_03_pride_132_body.glb`):** Repaired 72 corrupted `-9,216,138` vertex UVs on `3D_L` (plus `3D_R.2`, `boot_ok`, and stray corrupted UVs on `veh_05_samand_ef7_body.glb` and `saipa_pride_body.glb`) that had blown up Godot's 16-bit UV quantization on import and caused Pride 132's left rear taillight to render flat dark-grey. Also corrected rear bulb material classification on Pride 132's `3D_L`/`3D_R` so both rear bulbs glow red symmetrically.
+- **Window Tint Bleeding Into Headlights/Taillights (All 6 Vehicles):** Fixed window tint customization darkening headlight, foglight, and taillight covers on IKCO Tara, Renault Megan, Pride 132, and SAIPA Quick.
+
 ## [v0.3-b2-android-lan] — Android LAN multiplayer fixes (Build 2) — 2026-11-27
 
 Version **v0.3-b2-android-lan**, Android versionCode **14**. Addresses remaining Android LAN discovery, connection, and in-game sync failures reported after build 1.

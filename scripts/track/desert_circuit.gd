@@ -61,12 +61,21 @@ const RIBBON_CHUNK := 24
 const BARRIER_TRIS_PER_SHAPE := 900
 const ASPHALT_GRIP := 1.0
 const SAND_GRIP := 0.5
+const ROAD_ALBEDO_PATH := "res://assets/track/textures/road_asphalt_albedo.jpg"
+const ROAD_NORMAL_PATH := "res://assets/track/textures/road_asphalt_normal.png"
+const ROAD_ROUGHNESS_PATH := "res://assets/track/textures/road_asphalt_roughness.png"
+const ROAD_TILE_METERS := 3.8
 
 @onready var spawn_point: Marker3D = $SpawnPoint
 @onready var sun_light: DirectionalLight3D = $SunLight
 @onready var model_root: Node3D = $CircuitModel
 
 var _samples: Array = []
+# Structure-of-Arrays (SoA) cache for 60 Hz hot-path telemetry without Dictionary lookups.
+var _sx := PackedFloat32Array()
+var _sz := PackedFloat32Array()
+var _shw := PackedFloat32Array()
+var _syaw_rad := PackedFloat32Array()
 var _length := 0.0
 var _spawn_index := 0
 var _spawn_tf := Transform3D.IDENTITY
@@ -75,6 +84,7 @@ var _plan: Dictionary = {}
 var _lane: Array = []
 var _walls: Array = []
 var _kerb_mesh: MeshInstance3D
+var _road_material: StandardMaterial3D
 
 var _dry_body: StaticBody3D
 var _sand_body: StaticBody3D
@@ -113,6 +123,7 @@ func _ready() -> void:
 	_build_visible_barriers()
 	_build_gantry_lamps()
 	_trim_shoulder_ribbons()
+	_optimize_track_rendering()
 	_flush_placeholder_model()
 	apply_graphics_quality(1)
 
@@ -133,17 +144,29 @@ func set_shadow_quality(tier: int) -> void:
 	if sun_light == null:
 		return
 	match tier:
-		0: # سریع موبایل — سایه‌ها خاموش می‌شوند، چون قابلیت سایه در این تیر بایاس نمی‌گیرد
-			# و سایهٔ بلوکی برج گانتری روی خودرو می‌افتد.
+		0: # سریع موبایل — سایهٔ جهت‌دار خاموش است و سایهٔ تماسی زیر خودرو (۲ مثلث) خودرو را روی آسفالت می‌نشاند.
 			sun_light.shadow_enabled = false
-		1: # متعادل
+		1: # متعادل — سایهٔ متمرکز با هزینهٔ پایین
 			sun_light.shadow_enabled = true
 			sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-			sun_light.directional_shadow_max_distance = 90.0
-		_: # کیفیت بالا
+			sun_light.directional_shadow_max_distance = 85.0
+			sun_light.directional_shadow_fade_start = 0.80
+			sun_light.directional_shadow_pancake_size = 25.0
+			sun_light.shadow_bias = 0.055
+			sun_light.shadow_normal_bias = 1.8
+			sun_light.shadow_blur = 1.3
+		_: # کیفیت بالا — دو لایهٔ سایه با تمرکز رزولوشن بالا روی خودرو و جادهٔ نزدیک
 			sun_light.shadow_enabled = true
 			sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-			sun_light.directional_shadow_max_distance = 150.0
+			sun_light.directional_shadow_split_1 = 0.24
+			sun_light.directional_shadow_max_distance = 140.0
+			sun_light.directional_shadow_fade_start = 0.80
+			sun_light.directional_shadow_pancake_size = 25.0
+			sun_light.shadow_bias = 0.055
+			sun_light.shadow_normal_bias = 1.8
+			sun_light.shadow_blur = 1.4
+	if _road_material != null:
+		_road_material.normal_enabled = (tier >= 1 and _road_material.normal_texture != null)
 
 
 ## The desert sun is harsher than the old proving-ground key light: raise the energy with
@@ -151,7 +174,7 @@ func set_shadow_quality(tier: int) -> void:
 func apply_graphics_quality(tier: int) -> void:
 	set_shadow_quality(tier)
 	if sun_light != null:
-		sun_light.light_energy = [1.55, 1.75, 1.9][clampi(tier, 0, 2)]
+		sun_light.light_energy = [1.20, 1.32, 1.42][clampi(tier, 0, 2)]
 
 
 func get_track_length() -> float:
@@ -264,6 +287,17 @@ func _load_centerline() -> void:
 	_spawn_index = int(data.get("spawn_index", 0))
 	if _samples.is_empty():
 		push_error("DesertCircuit: centreline has no samples")
+	var n := _samples.size()
+	_sx.resize(n)
+	_sz.resize(n)
+	_shw.resize(n)
+	_syaw_rad.resize(n)
+	for i in range(n):
+		var p: Dictionary = _samples[i]
+		_sx[i] = float(p["x"])
+		_sz[i] = float(p["z"])
+		_shw[i] = float(p.get("half_w", ROAD_HALF_WIDTH))
+		_syaw_rad[i] = deg_to_rad(float(p["yaw"]))
 
 
 func sample_count() -> int:
@@ -276,15 +310,18 @@ func _sample_at(index: int) -> Dictionary:
 	return _samples[posmod(index, _samples.size())]
 
 
-## Nearest centreline sample index for a world position (brute force is fine: 973 points,
-## called once per physics tick at most).
+## Nearest centreline sample index using SoA PackedFloat32Array cache (zero Dictionary lookups).
 func nearest_index(position: Vector3) -> int:
+	var n := _sx.size()
+	if n == 0:
+		return 0
+	var px := position.x
+	var pz := position.z
 	var best := 0
 	var best_d := INF
-	for i in range(_samples.size()):
-		var p: Dictionary = _samples[i]
-		var dx := float(p["x"]) - position.x
-		var dz := float(p["z"]) - position.z
+	for i in range(n):
+		var dx := _sx[i] - px
+		var dz := _sz[i] - pz
 		var d := dx * dx + dz * dz
 		if d < best_d:
 			best_d = d
@@ -292,25 +329,54 @@ func nearest_index(position: Vector3) -> int:
 	return best
 
 
+## Spatial-coherence windowed search around `hint` (±16 samples); falls back to full scan if
+## the vehicle jumped > 25 m (e.g. respawn or teleport).
+func nearest_index_near(position: Vector3, hint: int) -> int:
+	var n := _sx.size()
+	if n == 0:
+		return 0
+	var px := position.x
+	var pz := position.z
+	var best := posmod(hint, n)
+	var best_d := INF
+	for off in range(-16, 17):
+		var i := posmod(hint + off, n)
+		var dx := _sx[i] - px
+		var dz := _sz[i] - pz
+		var d := dx * dx + dz * dz
+		if d < best_d:
+			best_d = d
+			best = i
+	if best_d <= 625.0:
+		return best
+	return nearest_index(position)
+
+
 ## 0..1 progress around the lap, plus the signed lateral offset, in one pass.
 func get_progress(position: Vector3) -> float:
-	if _samples.is_empty() or _length <= 0.0:
+	if _sx.is_empty() or _length <= 0.0:
 		return 0.0
-	return float(nearest_index(position)) / float(_samples.size())
+	return float(nearest_index(position)) / float(_sx.size())
 
 
 ## Distance from the centreline (m) — used for the off-track telemetry signal.
 func lateral_offset(position: Vector3) -> float:
 	var i := nearest_index(position)
-	var p: Dictionary = _sample_at(i)
-	return Vector2(position.x - float(p["x"]), position.z - float(p["z"])).length()
+	if i >= _sx.size():
+		return 0.0
+	var dx := position.x - _sx[i]
+	var dz := position.z - _sz[i]
+	return sqrt(dx * dx + dz * dz)
 
 
 ## How far past the painted edge the car is (m); <= 0 means on the asphalt.
 func off_track_depth(position: Vector3) -> float:
 	var i := nearest_index(position)
-	var p: Dictionary = _sample_at(i)
-	return lateral_offset(position) - float(p.get("half_w", 6.0))
+	if i >= _sx.size():
+		return 0.0
+	var dx := position.x - _sx[i]
+	var dz := position.z - _sz[i]
+	return sqrt(dx * dx + dz * dz) - _shw[i]
 
 
 func _build_spawn_transform() -> Transform3D:
@@ -697,14 +763,20 @@ func get_lap_state() -> Dictionary:
 
 ## Called by the game each physics tick with the car's transform.
 func update_telemetry(vehicle: Node3D) -> void:
-	if vehicle == null or _samples.is_empty():
+	if vehicle == null or _sx.is_empty():
 		return
-	_tracked_position = vehicle.global_position
-	var idx := nearest_index(vehicle.global_position)
+	var pos := vehicle.global_position
+	_tracked_position = pos
+	# Single spatial-coherence lookup reused for off-track, wrong-way, and sector gates
+	# (eliminates 3x full-track Dictionary scans per physics tick).
+	var idx := nearest_index_near(pos, _chase_index)
 	_chase_index = idx
 
+	var dx := pos.x - _sx[idx]
+	var dz := pos.z - _sz[idx]
+	var depth := sqrt(dx * dx + dz * dz) - _shw[idx]
+
 	# off-track: hysteresis through 0.6 m so a kerb brush does not flicker the HUD
-	var depth := off_track_depth(vehicle.global_position)
 	if not _off_track and depth > 0.6:
 		_off_track = true
 		_off_track_time = 0.0
@@ -716,7 +788,7 @@ func update_telemetry(vehicle: Node3D) -> void:
 		_off_track_time += get_physics_process_delta_time()
 
 	# wrong way: the car's forward vector must agree with the racing line heading
-	var want := deg_to_rad(float(_sample_at(idx)["yaw"]))
+	var want := _syaw_rad[idx]
 	var car_fwd := -vehicle.global_transform.basis.z
 	var line_fwd := Vector3(sin(want), 0.0, cos(want))
 	var dot := car_fwd.normalized().dot(line_fwd)
@@ -729,8 +801,8 @@ func update_telemetry(vehicle: Node3D) -> void:
 	# checkpoints: each sector gate must be crossed in order; the last one closes the lap
 	if _lap_running:
 		_lap_time += get_physics_process_delta_time()
-		var gate := int(_next_checkpoint * _samples.size() / CHECKPOINT_COUNT) % _samples.size()
-		var road_hit := _off_track_depth_at(idx) <= 0.6
+		var gate := int(_next_checkpoint * _sx.size() / CHECKPOINT_COUNT) % _sx.size()
+		var road_hit := depth <= 0.6
 		if road_hit and absi(idx - gate) <= 2:
 			_check_bits |= 1 << _next_checkpoint
 			checkpoint_passed.emit(_next_checkpoint, _lap)
@@ -740,14 +812,16 @@ func update_telemetry(vehicle: Node3D) -> void:
 
 
 func _off_track_depth_at(index: int) -> float:
-	if _samples.is_empty():
+	if _sx.is_empty():
 		return 0.0
 	var pos: Variant = _tracked_position
 	if pos == null:
 		return 0.0
-	var p: Dictionary = _sample_at(index)
+	var i := posmod(index, _sx.size())
 	var pp: Vector3 = pos
-	return Vector2(pp.x - float(p["x"]), pp.z - float(p["z"])).length() - float(p.get("half_w", 6.0))
+	var dx := pp.x - _sx[i]
+	var dz := pp.z - _sz[i]
+	return sqrt(dx * dx + dz * dz) - _shw[i]
 
 
 func _complete_lap() -> void:
@@ -810,15 +884,87 @@ func _trim_shoulder_ribbons() -> void:
 			continue                      # nothing pale to remove
 		var trimmed := ArrayMesh.new()
 		var arrays := mesh.surface_get_arrays(darkest)
+		var road_mat := _build_asphalt_road_material(mesh.surface_get_material(darkest))
+		if road_mat != null:
+			# Generate planar world-scale XZ UVs + flat tangents once at load time
+			# (1 texture fetch per pixel vs 3x for triplanar shaders; zero stretching).
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var vcount := verts.size()
+			var uvs := PackedVector2Array()
+			uvs.resize(vcount)
+			var tangents := PackedFloat32Array()
+			tangents.resize(vcount * 4)
+			var inv_tile := 1.0 / ROAD_TILE_METERS
+			for vi in range(vcount):
+				var v := verts[vi]
+				uvs[vi] = Vector2(v.x * inv_tile, v.z * inv_tile)
+				var ti := vi * 4
+				tangents[ti] = 1.0
+				tangents[ti + 1] = 0.0
+				tangents[ti + 2] = 0.0
+				tangents[ti + 3] = 1.0
+			arrays[Mesh.ARRAY_TEX_UV] = uvs
+			arrays[Mesh.ARRAY_TANGENT] = tangents
 		trimmed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		trimmed.surface_set_material(0, mesh.surface_get_material(darkest))
+		trimmed.surface_set_material(0, road_mat if road_mat != null else mesh.surface_get_material(darkest))
 		mi.mesh = trimmed
 		mi.set_meta("shoulders_trimmed", count - 1)
+		mi.set_meta("asphalt_textured", road_mat != null)
+
+
+func _build_asphalt_road_material(fallback_mat: Material) -> StandardMaterial3D:
+	if not ResourceLoader.exists(ROAD_ALBEDO_PATH):
+		return fallback_mat as StandardMaterial3D
+	var albedo_tex := load(ROAD_ALBEDO_PATH) as Texture2D
+	if albedo_tex == null:
+		return fallback_mat as StandardMaterial3D
+	var mat := StandardMaterial3D.new()
+	mat.resource_name = "MainRoadAsphalt"
+	mat.albedo_texture = albedo_tex
+	# Deep charcoal-black tarmac calibration so sunlit ACES tonemapping preserves rich dark
+	# asphalt grain with subtle sky sheen instead of washing out to grey gravel.
+	mat.albedo_color = Color(0.56, 0.57, 0.60, 1.0)
+	mat.vertex_color_use_as_albedo = false
+	mat.metallic = 0.03
+	mat.metallic_specular = 0.52
+	mat.roughness = 0.82
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if ResourceLoader.exists(ROAD_ROUGHNESS_PATH):
+		var rough_tex := load(ROAD_ROUGHNESS_PATH) as Texture2D
+		if rough_tex != null:
+			mat.roughness_texture = rough_tex
+			mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	if ResourceLoader.exists(ROAD_NORMAL_PATH):
+		var normal_tex := load(ROAD_NORMAL_PATH) as Texture2D
+		if normal_tex != null:
+			mat.normal_enabled = true
+			mat.normal_texture = normal_tex
+			mat.normal_scale = 0.20
+	_road_material = mat
+	return mat
+
+
+## Prunes shadow casting from the 24k-tri desert floor and the single-sided asphalt deck so
+## the directional shadow pass only transforms vehicles and vertical track structures
+## (~95% fewer shadow verts + zero road self-shadow acne striping).
+func _optimize_track_rendering() -> void:
+	var terrain := get_node_or_null("Terrain")
+	if terrain != null:
+		for node in terrain.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.set_meta("shadow_pruned", true)
+	var circuit := get_node_or_null("CircuitModel")
+	if circuit != null:
+		for node in circuit.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.set_meta("shadow_pruned", true)
 
 
 func _flush_placeholder_model() -> void:
-	if model_root != null and model_root.has_method("set_transform") and false:
-		pass
+	if model_root == null:
+		return
 	for child in model_root.get_children():
 		if child.name.begins_with("Placeholder"):
 			child.queue_free()

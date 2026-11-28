@@ -2,7 +2,7 @@
 
 **Kilometer 2** is a Persian (RTL) 3D driving game built with **Godot 4.7** for desktop and Android. The player picks one of six Iranian-market cars in a live 3D showroom, then drives it solo or with a friend over local Wi-Fi / Android hotspot (LAN multiplayer) on a desert circuit with Jolt vehicle physics, lap timing and sector checkpoints, a single smooth free-follow camera, and a unified dark-sport UI.
 
-This repository is the cleaned, audited, fully documented production source (version **v0.3-b2-android-lan**: Build 2 Android LAN multiplayer fixes — non-Gradle manifest permissions, explicit IPv4 ENet bind, `/24` unicast discovery sweep, and async vehicle-handshake race fix on top of the desert circuit map, clean-road visuals, and identity-v2 loading screen). It is the single authoritative source of the project.
+This repository is the cleaned, audited, fully documented production source (version **v0.3.1**, Android `versionCode` **15**: Unified Garage & per-vehicle visual/Jolt customization with LAN sync, two-card Solo/LAN Mode Selection modal, seamless black asphalt main road, zero-FPS-drop sky IBL reflections + clearcoat + contact shadows, 95% shadow-pass pruning + SoA telemetry optimization, 42.6% lossless asset size reduction, and AI-agent navigation index). It is the single authoritative source of the project.
 
 ## Gallery
 
@@ -37,13 +37,16 @@ regenerate real gameplay screenshots with `tools/capture_previews.gd` / `qa/capt
 - **Six vehicles.** Sport Pride (baseline default), IKCO Tara, Renault Megan, Saipa Pride 132, Saipa Quick, IKCO Samand EF7 — each with real measured mass, wheelbase and wheel radius.
 - **Persian RTL UI — "Proving Ground" design system.** One token-driven theme (`UiTheme`), Estedad typography, explicit RTL paragraphs, Persian digits in prose and Latin digits in instruments, focus-trapped overlays, device-aware prompts (keyboard / gamepad / touch), UI scale 85–150 % and reduced motion. Android multi-touch controls (buttons / rotary wheel / analog bar), keyboard and gamepad support. See `documentation/DESIGN_SYSTEM.md` and `documentation/UX_ARCHITECTURE.md`.
 - **Desert circuit.** A figure-eight desert track (commissioned GLB, optimised for mobile) with surveyed collision, 12 sector checkpoints, start-lights countdown and lap timing.
-- **Local LAN multiplayer (v0.3).** Two-device play over local Wi-Fi or Android mobile hotspot without internet: automatic UDP host discovery (directed subnet broadcast + hotspot `.1` gateway probe + periodic beacons), manual IP entry with Persian/Arabic numeral normalization, and 30 Hz kinematic replica sync.
+- **Unified Garage & Vehicle Customization (v0.3.1).** The clean main-menu dock opens a dedicated **«گاراژ و خودروها»** submenu over the live 3D turntable with two tabs: **«انتخاب خودرو»** (6 vehicles) and **«شخصی‌سازی»** (12 body paint presets, 4 finishes including gloss/metallic/matte/chrome with automotive clearcoat, 5 cabin window tint levels isolated from clear headlamp/taillight lenses, 8 rim colors, 4 stance/ride-height levels, plus Jolt performance tuning for engine, brakes, suspension, and tire grip — persisted per vehicle and synced reliably over LAN).
+- **Two-Card Play Mode Selection (v0.3.1).** Clicking **«شروع رانندگی»** opens the **«انتخاب حالت بازی»** modal offering **رانندگی تک‌نفره (Solo)** (loading screen → desert track) and **چندنفره شبکه‌ای (LAN)** (LAN multiplayer lobby) with live active-vehicle badge and responsive landscape/portrait card layout.
+- **Seamless Black Asphalt Road, Shadows & Reflections (v0.3.1).** The desert circuit road features a seamless world-scale dark asphalt PBR material (VRAM-compressed mipmapped albedo + normal + roughness), baked-once Sky IBL reflections (`Sky.RADIANCE_SIZE_128`), clearcoat car paint, 2-triangle underbody contact shadows on every tier (including Mobile Fast), ~95% shadow-pass triangle pruning on terrain/road decks, and SoA `PackedFloat32Array` telemetry (`~5.3 µs/tick`).
+- **Local LAN multiplayer (v0.3+).** Two-device play over local Wi-Fi or Android mobile hotspot without internet: automatic UDP host discovery (directed subnet broadcast + `/24` unicast sweep + hotspot `.1` gateway probe + periodic beacons), manual IP entry with Persian/Arabic numeral normalization, reliable customization/vehicle handshake, and 30 Hz kinematic replica sync.
 
 ## Objectives
 
-1. A stable, maintainable Godot project that another experienced developer can open, understand and extend without archaeology.
-2. One authoritative implementation per system (UI, camera, settings, vehicle, input, LAN session).
-3. Verified quality: **20 headless test suites** (900+ automated checks, 0 failures expected when run with Godot 4.7.2).
+1. A stable, maintainable Godot project that any developer or AI agent can open, understand and extend without archaeology (`AGENTS.md` + `PROJECT_INDEX.md`).
+2. One authoritative implementation per system (UI, camera, settings, vehicle, customization, input, LAN session).
+3. Verified quality: **21 headless test suites** (970+ automated checks, 0 failures expected when run with Godot 4.7.2).
 
 ## Godot version & requirements
 
@@ -136,13 +139,13 @@ Full details: `documentation/ARCHITECTURE.md`. Cleanup provenance: `documentatio
 
 | Item | Value |
 |---|---|
-| Status | **v0.3-b2-android-lan** · Android versionCode **14** · LAN multiplayer on Wi-Fi / hotspot |
-| Source version | `v0.3-b2-android-lan` (Android versionCode 14) |
+| Status | **v0.3.1** · Android versionCode **15** · Unified Garage, Mode Select, Asphalt PBR & Perf |
+| Source version | `v0.3.1` (Android versionCode 15) |
 | Engine | Godot **4.7.2-stable**, GL Compatibility, Jolt 60 Hz |
 | Language of code | English (GDScript) · UI strings Persian (RTL) |
-| **AI agents: start here** | **[`AGENTS.md`](AGENTS.md)** — repo map, run/test commands, mandatory conventions, asset-licence rules |
+| **AI agents: start here** | **[`AGENTS.md`](AGENTS.md)** & **[`PROJECT_INDEX.md`](PROJECT_INDEX.md)** — fast file/symbol map, run/test commands, invariants, 30 skills |
 | Docs index | `documentation/ARCHITECTURE.md` → `DEVELOPMENT.md` → `DESIGN_SYSTEM.md` / `UX_ARCHITECTURE.md` → `TESTING.md` |
-| Tests | `bash qa/run_tests.sh` (20 headless suites; 900+ checks, 0 failures expected) |
+| Tests | `bash qa/run_tests.sh` (21 headless suites; 970+ checks, 0 failures expected) |
 
 ## License
 

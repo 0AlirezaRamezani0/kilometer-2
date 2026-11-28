@@ -26,10 +26,10 @@ DOC_FILES = [ROOT / "README.md", ROOT / "documentation/ARCHITECTURE.md"]
 def read_version() -> tuple[str, str]:
     src = VERSION_GD.read_text(encoding="utf-8")
     base = re.search(r'const BASE := "([^"]+)"', src)
-    track = re.search(r'const TRACK := "([^"]+)"', src)
+    track = re.search(r'const TRACK := "([^"]*)"', src)
     if not base or not track:
         raise SystemExit("version_info.gd: BASE/TRACK consts not found")
-    build = f"{base.group(1)}-{track.group(1)}"
+    build = f"{base.group(1)}-{track.group(1)}" if track.group(1) else base.group(1)
     code = re.search(r"const CODE := (\d+)", src)
     if not code:
         raise SystemExit("version_info.gd: CODE const not found")
@@ -44,6 +44,8 @@ def main() -> int:
     preset = PRESET.read_text(encoding="utf-8")
     healed = re.sub(r'version/code=\d+', f"version/code={code}", preset)
     healed = re.sub(r'version/name="[^"]*"', f'version/name="{build}"', healed)
+    healed = re.sub(r'export_path="export/android/k2-[^"]*-arm64\.apk"', f'export_path="export/android/k2-{build}-arm64.apk"', healed)
+    healed = re.sub(r'application/file_description="Kilometer 2 \([^)]*\)"', f'application/file_description="Kilometer 2 ({build})"', healed)
     if healed != preset:
         changed.append(str(PRESET.relative_to(ROOT)))
         if not check:
