@@ -7,20 +7,39 @@ This repository is the cleaned, audited, fully documented production source (ver
 ## Gallery
 
 <p align="center">
-  <img src="docs/gallery/brand/01-app-icon-512.png" width="130" alt="Kilometer 2 icon">
-  <img src="docs/gallery/brand/06-kilometer-logotype.png" width="330" alt="KILOMETER">
+  <img src="docs/renders/v0.3.2/brand/app_icon_512.png" width="120" alt="Kilometer 2 icon">
+  &nbsp;&nbsp;
+  <img src="docs/renders/v0.3.2/brand/kilometer_logotype_white.png" width="360" alt="KILOMETER">
 </p>
+
+<p align="center"><i>Persian (RTL) 3D driving — six Iranian-market cars, a 973 m desert circuit, LAN multiplayer.
+All artwork below is rendered in Blender 4.3.2 Cycles for v0.3.2.</i></p>
+
+<img src="docs/renders/v0.3.2/loading/plate_intro.png" width="100%" alt="Three generations of Iranian cars — intro plate">
 
 | | |
 |---|---|
-| <img src="docs/gallery/showroom/12-plate-sport-pride.png" width="420"> | <img src="docs/gallery/showroom/11-plate-track-map.png" width="420"> |
-| Sport Pride — default vehicle | The 973 m desert circuit |
-| <img src="docs/gallery/showroom/14-plate-ikco-tara.png" width="420"> | <img src="docs/gallery/showroom/15-plate-renault-megan.png" width="420"> |
-| IKCO Tara | Renault Megan |
+| <img src="docs/renders/v0.3.2/loading/plate_map.png" width="440" alt="Desert circuit — aerial"> | <img src="docs/renders/v0.3.2/loading/plate_pride.png" width="440" alt="Sport Pride"> |
+| **The circuit** — 973 m figure-eight, golden-hour aerial | **Sport Pride** — the default car, on the studio floor |
 
-Full set (K2 mark, boot splash, adaptive + launcher icons, all six cars, portrait variants):
-**[`docs/gallery/README.md`](docs/gallery/README.md)** — brand palette, source paths, and how to
-regenerate real gameplay screenshots with `tools/capture_previews.gd` / `qa/capture_uiux.gd`.
+<table>
+<tr>
+<td width="33%"><img src="docs/renders/v0.3.2/loading/plate_tara.png" alt="IKCO Tara"><br><sub><b>IKCO Tara</b></sub></td>
+<td width="33%"><img src="docs/renders/v0.3.2/loading/plate_pride132.png" alt="Saipa Pride 132"><br><sub><b>Saipa Pride 132</b></sub></td>
+<td width="33%"><img src="docs/renders/v0.3.2/loading/plate_quick.png" alt="Saipa Quick"><br><sub><b>Saipa Quick</b></sub></td>
+</tr>
+<tr>
+<td><img src="docs/renders/v0.3.2/loading/plate_megan.png" alt="Renault Megan"><br><sub><b>Renault Megan</b></sub></td>
+<td><img src="docs/renders/v0.3.2/loading/plate_samand.png" alt="IKCO Samand EF7"><br><sub><b>IKCO Samand EF7</b></sub></td>
+<td><img src="docs/renders/v0.3.2/brand/boot_splash.png" alt="Boot splash"><br><sub><b>Boot splash</b></sub></td>
+</tr>
+</table>
+
+<p align="center">
+  <b>Full set:</b> all 15 Cycles plates including the portrait variants, the K2 mark and the app icons —
+  <a href="docs/renders/v0.3.2/README.md">docs/renders/v0.3.2/README.md</a> ·
+  brand + showroom plates in <a href="docs/gallery/README.md">docs/gallery/</a>
+</p>
 
 ## Overview
 
