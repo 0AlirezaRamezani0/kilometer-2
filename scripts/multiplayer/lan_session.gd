@@ -32,7 +32,12 @@ const DISCOVERY_TIMEOUT_SEC := 2.0
 ## A host that stopped advertising is dropped from the list after this long.
 const HOST_TTL_SEC := 4.0
 const MAX_CLIENTS := 4
-const CONNECT_TIMEOUT_SEC := 12.0
+const CONNECT_TIMEOUT_SEC := 15.0
+## Generous ENet peer timeout so slow Android shader compilation / scene loading
+## during transition into `lan_game.tscn` never drops a freshly-connected partner.
+const ENET_TIMEOUT_LIMIT := 32
+const ENET_TIMEOUT_MIN_MS := 15000
+const ENET_TIMEOUT_MAX_MS := 30000
 const SWEEP_BATCH_SIZE := 32
 const SWEEP_RETRY_SEC := 6.0
 const LOBBY_SCENE := "res://scenes/multiplayer/lan_lobby.tscn"
@@ -111,19 +116,30 @@ func _fail(msg: String) -> void:
 
 static func normalize_ip(raw: String) -> String:
 	var s := raw.strip_edges()
+	if s.begins_with("http://"):
+		s = s.substr(7)
+	elif s.begins_with("https://"):
+		s = s.substr(8)
 	if s.begins_with("::ffff:"):
 		s = s.substr(7)
+	# Strip accidental trailing port (e.g. "192.168.1.5:42424")
+	var colon := s.find(":")
+	if colon > 0 and s.count(":") == 1:
+		s = s.substr(0, colon)
 	const PERSIAN_DIGITS := "۰۱۲۳۴۵۶۷۸۹"
 	const ARABIC_DIGITS := "٠١٢٣٤٥٦٧٨٩"
 	for i in range(10):
 		s = s.replace(PERSIAN_DIGITS[i], str(i))
 		s = s.replace(ARABIC_DIGITS[i], str(i))
 	s = s.replace("٫", ".").replace("،", ".").replace(",", ".")
-	return s
+	return s.strip_edges()
 
 
 static func _is_private_lan_ipv4(ip: String) -> int:
 	if ip.begins_with("192.168."):
+		# Deprioritize common VirtualBox host-only subnet if a real Wi-Fi LAN exists
+		if ip.begins_with("192.168.56."):
+			return 5
 		return 50
 	if ip.begins_with("10."):
 		return 30
@@ -146,10 +162,14 @@ static func _interface_score(iface_name: String) -> int:
 	var n := iface_name.to_lower()
 	if n == "lo" or n == "lo0" or n.contains("loopback") or n == "sit0" or n.begins_with("sit"):
 		return -1
-	for bad in ["rmnet", "ccmni", "pdp", "wwan", "clat", "v4-", "tun", "tap", "ppp", "wg", "ipsec", "dummy", "docker", "veth", "virbr"]:
+	for bad in [
+		"rmnet", "ccmni", "pdp", "wwan", "clat", "v4-", "epdg", "ims", "p2p",
+		"tun", "tap", "ppp", "wg", "ipsec", "utun", "tailscale", "zt", "ham",
+		"dummy", "docker", "veth", "virbr", "br-", "vbox", "vmnet", "vmware", "wsl", "hyper-v",
+	]:
 		if n.begins_with(bad) or n.contains(bad):
 			return -1
-	for good in ["ap", "swlan", "softap", "wlan", "wifi", "eth", "en"]:
+	for good in ["ap", "swlan", "softap", "wlan", "wifi", "wl", "eth", "en"]:
 		if n.begins_with(good) or n.contains(good):
 			return 100
 	return 10
@@ -176,16 +196,19 @@ func get_local_ips() -> PackedStringArray:
 				continue
 			seen[ip] = true
 			scored.append({"ip": ip, "score": iscore + _is_private_lan_ipv4(ip)})
-	if scored.is_empty():
-		for ip in IP.get_local_addresses():
-			if ip.contains(":") or ip == "0.0.0.0":
-				continue
-			if ip.begins_with("127.") or ip.begins_with("169.254."):
-				continue
-			if not ip.is_valid_ip_address() or seen.has(ip):
-				continue
+	# Also merge any RFC1918 private LAN IPv4s exposed by get_local_addresses() that were not
+	# returned by get_local_interfaces() (e.g., restricted hotspot interfaces on Android 12+).
+	for ip in IP.get_local_addresses():
+		if ip.contains(":") or ip == "0.0.0.0":
+			continue
+		if ip.begins_with("127.") or ip.begins_with("169.254."):
+			continue
+		if not ip.is_valid_ip_address() or seen.has(ip):
+			continue
+		var pscore := _is_private_lan_ipv4(ip)
+		if scored.is_empty() or pscore > 0:
 			seen[ip] = true
-			scored.append({"ip": ip, "score": _is_private_lan_ipv4(ip)})
+			scored.append({"ip": ip, "score": pscore})
 	scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["score"]) > int(b["score"]))
 	var out := PackedStringArray()
@@ -276,6 +299,11 @@ func host_room() -> Error:
 		var en := ENetMultiplayerPeer.new()
 		en.set_bind_ip("0.0.0.0")
 		err = en.create_server(PORT, MAX_CLIENTS)
+		if err != OK:
+			# Fallback to dual-stack wildcard bind if explicit IPv4 bind fails on a platform
+			en = ENetMultiplayerPeer.new()
+			en.set_bind_ip("*")
+			err = en.create_server(PORT, MAX_CLIENTS)
 		peer = en
 	if err != OK:
 		_fail("ساخت اتاق ناموفق بود؛ پورت ممکن است مشغول باشد. کد: " + str(err))
@@ -369,9 +397,46 @@ func _on_connect_timeout() -> void:
 		_fail("زمان اتصال به پایان رسید. نشانی و شبکه را بررسی کنید.")
 
 
+func _relax_enet_timeouts() -> void:
+	var mp := multiplayer.multiplayer_peer
+	if not (mp is ENetMultiplayerPeer):
+		return
+	var en := mp as ENetMultiplayerPeer
+	if en.host == null:
+		return
+	for p in en.host.get_peers():
+		if p != null:
+			p.set_timeout(ENET_TIMEOUT_LIMIT, ENET_TIMEOUT_MIN_MS, ENET_TIMEOUT_MAX_MS)
+
+
+## Defer tearing down the MultiplayerPeer when triggered from inside an ENet C++ signal
+## callback (`server_disconnected` / `peer_disconnected` / `connection_failed`) so we never
+## destroy the ENetHost while Godot is still unwinding its C++ poll stack (prevents SIGSEGV).
+func _close_deferred_safe() -> void:
+	_stop_advertising()
+	_stop_sweep()
+	if _connect_timer != null:
+		_connect_timer.stop()
+		_connect_timer.queue_free()
+		_connect_timer = null
+	_partner_peer_id = 0
+	is_host = false
+	state = State.IDLE
+	call_deferred("_release_peer_deferred")
+
+
+func _release_peer_deferred() -> void:
+	if state != State.IDLE:
+		return
+	if multiplayer.multiplayer_peer != null:
+		multiplayer.multiplayer_peer.close()
+		multiplayer.multiplayer_peer = null
+
+
 func _on_peer_connected(id: int) -> void:
 	if is_host and state == State.HOSTING:
 		_partner_peer_id = id
+		_relax_enet_timeouts()
 		if multiplayer.multiplayer_peer != null:
 			multiplayer.multiplayer_peer.refuse_new_connections = true
 		_set_status("بازیکن دوم متصل شد؛ در حال آماده‌سازی بازی…")
@@ -383,6 +448,7 @@ func _on_peer_connected(id: int) -> void:
 
 func _on_connected_to_server() -> void:
 	if state == State.CONNECTING:
+		_relax_enet_timeouts()
 		if _connect_timer != null:
 			_connect_timer.stop()
 			_connect_timer.queue_free()
@@ -392,8 +458,8 @@ func _on_connected_to_server() -> void:
 
 
 func _on_connection_failed() -> void:
-	close()
-	_fail("اتصال برقرار نشد؛ نشانی IP و شبکه را بررسی کنید.")
+	_close_deferred_safe()
+	_fail("اتصال برقرار نشد؛ هر دو دستگاه روی یک Wi-Fi یا هات‌اسپات باشند و فایروال پورت 42424 را نبسته باشد.")
 
 
 func _on_peer_disconnected(id: int) -> void:
@@ -401,7 +467,7 @@ func _on_peer_disconnected(id: int) -> void:
 		if _partner_peer_id != 0 and id != _partner_peer_id:
 			return
 		var msg := "بازیکن دوم قطع شد. دوباره اتاق بسازید." if is_host else "ارتباط با میزبان قطع شد."
-		close()
+		_close_deferred_safe()
 		_fail(msg)
 		open_lobby.call_deferred()
 	elif is_host and state == State.HOSTING:
@@ -413,7 +479,7 @@ func _on_peer_disconnected(id: int) -> void:
 
 func _on_server_disconnected() -> void:
 	if state == State.IN_GAME or state == State.CONNECTING:
-		close()
+		_close_deferred_safe()
 		_fail("ارتباط با میزبان قطع شد.")
 		open_lobby.call_deferred()
 
@@ -504,7 +570,7 @@ func _begin_sweep() -> void:
 		if seen_prefix.has(prefix):
 			continue
 		seen_prefix[prefix] = true
-		for last_octet in range(2, 255):
+		for last_octet in range(1, 255):
 			var candidate := "%s.%d" % [prefix, last_octet]
 			if candidate != local_ip:
 				ips.append(candidate)
@@ -558,6 +624,8 @@ func _poll_discovery() -> void:
 		elif txt.begins_with(BEACON_REPLY):
 			if is_host and (from_port == discovery_port() or _is_own_ip(from)):
 				continue                       # never list ourselves
+			if OS.get_environment(DISCOVERY_PORT_ENV) == "" and _is_own_ip(from):
+				continue                       # ignore delayed self-announcements after cancel
 			if from == "":
 				continue
 			var name := txt.substr(BEACON_REPLY.length())

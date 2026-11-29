@@ -1,4 +1,4 @@
-# Kilometer 2 — AI Agent Project Index (`v0.3.1` / code `15`)
+# Kilometer 2 — AI Agent Project Index (`v0.3.2` / code `16`)
 
 > **Purpose:** Single-file rapid-orientation index for AI coding agents. Read this before searching the repo to locate the exact script, scene, autoload, public API, invariant, skill, or test suite in seconds.
 

@@ -190,10 +190,10 @@ func _run() -> void:
 		track.reset_lap()
 
 	# ---- 5. version ---------------------------------------------------------------
-	# v0.3.1: Garage customization, Mode Selection, asphalt PBR, shadow/reflection/perf upgrades.
-	# CODE must only ever increase, and 15 > 14 keeps Android from rejecting the upgrade.
-	check(VersionInfo.BUILD == "v0.3.1" and VersionInfo.CODE == 15,
-		"version_is_v0_3_1", VersionInfo.BUILD)
+	# v0.3.2: Blender Cycles loading plates (15 plates) + LAN ENet reliability & crash fixes.
+	# CODE must only ever increase, and 16 > 15 keeps Android from rejecting the upgrade.
+	check(VersionInfo.BUILD == "v0.3.2" and VersionInfo.CODE == 16,
+		"version_is_v0_3_2", VersionInfo.BUILD)
 
 	print("=== DESERT CIRCUIT + LOADING SUMMARY: %d passed, %d failed ===" % [passed, failed])
 	quit(0 if failed == 0 else 1)

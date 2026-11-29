@@ -2,7 +2,7 @@
 
 **Kilometer 2** is a Persian (RTL) 3D driving game built with **Godot 4.7** for desktop and Android. The player picks one of six Iranian-market cars in a live 3D showroom, then drives it solo or with a friend over local Wi-Fi / Android hotspot (LAN multiplayer) on a desert circuit with Jolt vehicle physics, lap timing and sector checkpoints, a single smooth free-follow camera, and a unified dark-sport UI.
 
-This repository is the cleaned, audited, fully documented production source (version **v0.3.1**, Android `versionCode` **15**: Unified Garage & per-vehicle visual/Jolt customization with LAN sync, two-card Solo/LAN Mode Selection modal, seamless black asphalt main road, zero-FPS-drop sky IBL reflections + clearcoat + contact shadows, 95% shadow-pass pruning + SoA telemetry optimization, 42.6% lossless asset size reduction, and AI-agent navigation index). It is the single authoritative source of the project.
+This repository is the cleaned, audited, fully documented production source (version **v0.3.2**, Android `versionCode` **16**: 15 Blender Cycles loading-screen renders with verified zero-clipping wheel alignment, hardened ENet LAN multiplayer with crash/timeout/hotspot fixes, Unified Garage & per-vehicle visual/Jolt customization with LAN sync, two-card Solo/LAN Mode Selection modal, seamless black asphalt main road, zero-FPS-drop sky IBL reflections + clearcoat + contact shadows, 95% shadow-pass pruning + SoA telemetry optimization, and AI-agent navigation index). It is the single authoritative source of the project.
 
 ## Gallery
 
@@ -139,8 +139,8 @@ Full details: `documentation/ARCHITECTURE.md`. Cleanup provenance: `documentatio
 
 | Item | Value |
 |---|---|
-| Status | **v0.3.1** · Android versionCode **15** · Unified Garage, Mode Select, Asphalt PBR & Perf |
-| Source version | `v0.3.1` (Android versionCode 15) |
+| Status | **v0.3.2** · Android versionCode **16** · Blender Loading Plates, Hardened LAN, Garage & Perf |
+| Source version | `v0.3.2` (Android versionCode 16) |
 | Engine | Godot **4.7.2-stable**, GL Compatibility, Jolt 60 Hz |
 | Language of code | English (GDScript) · UI strings Persian (RTL) |
 | **AI agents: start here** | **[`AGENTS.md`](AGENTS.md)** & **[`PROJECT_INDEX.md`](PROJECT_INDEX.md)** — fast file/symbol map, run/test commands, invariants, 30 skills |

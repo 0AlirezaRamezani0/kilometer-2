@@ -139,11 +139,13 @@ func _layout() -> void:
 	g.add_point(0.62, Color(0.02, 0.024, 0.031, 0.0))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
+	gt.width = 16
+	gt.height = 256
 	gt.fill_from = Vector2(0.5, 0.0)
 	gt.fill_to = Vector2(0.5, 1.0)
-	var sb := StyleBoxTexture.new()
-	sb.texture = gt
-	_scrim.add_theme_stylebox_override("panel", sb)
+	_scrim.texture = gt
+	_scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_scrim.stretch_mode = TextureRect.STRETCH_SCALE
 	_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
 
 
@@ -191,6 +193,20 @@ func present(kind: String, vehicle_id: String = "", _status: String = "") -> voi
 	_rule.size.x = 0.0
 	var tw := create_tween()
 	tw.tween_property(_root, "modulate:a", 1.0, FADE_IN)
+
+
+## Immediate presentation for the dedicated LoadingScene (visible at full opacity on frame 0).
+func present_immediate(kind: String, vehicle_id: String = "") -> void:
+	_plate.texture = _plate_for(kind, vehicle_id)
+	_plate.visible = _plate.texture != null
+	_value = 0.0
+	_target = 0.0
+	_dismissing = false
+	visible = true
+	_shown_at = Time.get_ticks_msec() / 1000.0
+	_root.modulate.a = 1.0
+	_layout()
+	_rule.size.x = 0.0
 
 
 ## Progress is geometry only: the rule grows, nothing is written.

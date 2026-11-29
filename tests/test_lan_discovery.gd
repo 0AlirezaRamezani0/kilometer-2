@@ -144,5 +144,15 @@ func run() -> void:
 	host.close()
 	host.stop_discovery()
 
+	# 7. IP normalization, virtual/p2p interface filtering, and deferred-safe disconnect
+	var ls_script = load("res://scripts/multiplayer/lan_session.gd")
+	check(ls_script.normalize_ip("http://۱۹۲.۱۶۸.۱.۵:42424 ") == "192.168.1.5", "normalize_ip_strips_scheme_port_persian")
+	check(ls_script._interface_score("p2p-wlan0-0") < 0, "interface_score_rejects_wifi_direct_p2p")
+	check(ls_script._interface_score("vboxnet0") < 0, "interface_score_rejects_vbox")
+	check(ls_script._interface_score("tailscale0") < 0, "interface_score_rejects_tailscale")
+	check(ls_script._interface_score("swlan0") > 0, "interface_score_accepts_hotspot_swlan")
+	check(host.has_method("_relax_enet_timeouts"), "enet_timeout_relaxation_present")
+	check(host.has_method("_close_deferred_safe"), "deferred_safe_close_present")
+
 	client.queue_free()
 	host.queue_free()

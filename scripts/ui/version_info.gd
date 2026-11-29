@@ -8,7 +8,7 @@ extends RefCounted
 ## Change `BUILD` here, then run `python3 tools/sync_version.py` from the
 ## project root to push the value into export_presets.cfg and the docs.
 
-const BASE := "v0.3.1"
+const BASE := "v0.3.2"
 const TRACK := ""
 ## Android/Play versionCode — must only ever increase.
 ## v0.1-b2 was an undelivered redesign branch (session 1); b3 skips to code 3
@@ -38,7 +38,12 @@ const TRACK := ""
 ## audio/UV/glass-lamp/collision polish, two-card Solo/LAN Mode Selection modal, seamless black
 ## asphalt road PBR pipeline, zero-FPS-drop sky IBL/clearcoat/contact-shadow & shadow-caster
 ## pruning, SoA telemetry optimization, 42.6% lossless asset size reduction, AI-friendly source
-## index & 4 Godot 4.7 optimization skills) uses code 15.
-const CODE := 15
+## index & 4 Godot 4.7 optimization skills) used code 15.
+## v0.3.2 (15 new Blender Cycles loading-screen renders with verified zero-clipping wheel/body
+## alignment across all 6 cars, 3-car V-formation intro & golden-hour desert circuit map plate;
+## LAN ENet reliability upgrade: deferred peer teardown eliminating SIGSEGV on disconnect,
+## 15s/30s ENet timeouts for Android scene loading, gated _sync_state RPCs, Wi-Fi Direct p2p
+## & virtual-adapter filtering, Android 12+ hotspot IP merge, dual-stack bind fallback) uses code 16.
+const CODE := 16
 const BUILD := BASE if TRACK == "" else (BASE + "-" + TRACK)
 const DISPLAY := "K2 · " + BUILD

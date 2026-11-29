@@ -1,6 +1,22 @@
 # Changelog (`CHANGELOG.md`)
 All notable changes to Kilometer 2 are documented in this file.
 
+## [v0.3.2] — Blender Cycles Loading Plates & LAN Reliability — 2026-11-28
+
+Version **v0.3.2**, Android versionCode **16**. Replaces all 15 loading screen plates with freshly rendered Blender Cycles studio & desert-circuit artwork and resolves LAN ENet connectivity and disconnect stability issues:
+
+### New Blender Cycles Loading-Screen Renders
+- Re-rendered all **15 loading screen plates** in `assets/ui/loading/` (`plate_intro`, `plate_intro_portrait`, `plate_map`, plus landscape & portrait variants for all 6 vehicles) in Blender 4.3.2 Cycles with new, distinct camera angles, studio clearcoat reflections, vermilion brand rim lighting, and clean dark headroom for the white `KILOMETER` logotype.
+- Imported every vehicle body and all 4 wheels using exact Godot-to-Blender `*_showcase.tscn` transforms (`(x, -z, y)` with `180°` Z rotation on left wheels) and visually verified every plate for zero detached parts, zero fender clipping, and flush tire-to-floor contact (fixing the Pride front-wheel misalignment and lamp cover transparency on Quick & Pride 132).
+- Replaced the flat top-down map plate with a cinematic golden-hour oblique aerial render of the desert circuit with seamless black asphalt PBR, red/white kerbs, Start/Finish gantry, and two racing cars.
+
+### LAN Multiplayer Stability & Connectivity Fixes
+- **Eliminated Godot 4.7 ENet C++ `SIGSEGV` crash on disconnect (`scripts/multiplayer/lan_session.gd`):** Deferred peer teardown (`_close_deferred_safe()` + `_release_peer_deferred()`) when triggered from ENet callbacks (`_on_server_disconnected`, `_on_peer_disconnected`, `_on_connection_failed`).
+- **Prevented Android scene-load ENet timeouts (`scripts/multiplayer/lan_session.gd`):** Raised ENet peer timeout (`15s` min / `30s` max) immediately on connect (`_relax_enet_timeouts()`) and bumped `CONNECT_TIMEOUT_SEC` to `15.0s`.
+- **Eliminated async `LanGame` RPC flood (`scripts/multiplayer/lan_game.gd`):** Gated 30 Hz `_sync_state` streaming on `_partner_acked or _remote_car != null`.
+- **Hardened Wi-Fi / Android Hotspot discovery & IP selection (`scripts/multiplayer/lan_session.gd`):** Filtered Wi-Fi Direct `p2p`, `vbox`, `vmware`, `wsl`, `hyper-v`, `tailscale`, `br-`, `epdg`, and `ims` adapters; merged `IP.get_local_addresses()` private IPv4s for Android 12+ hotspots; added `0.0.0.0` → `*` dual-stack server bind fallback; stripped `http://` & `:42424` in `normalize_ip()`; included `.1` in `/24` sweep; ignored delayed self-announcements after cancel.
+- Expanded `tests/test_lan_discovery.gd` to **25/25** checks and verified full 2-process live ENet `LanLobby → LanGame → sync → disconnect → LanLobby` roundtrip.
+
 ## [v0.3.1] — Garage Customization, Mode Selection, Asphalt Road & Performance — 2026-11-28
 
 Version **v0.3.1**, Android versionCode **15**. Major feature, visual-fidelity, performance, and repository-efficiency release: adds the Unified Garage & per-vehicle customization/tuning system (with LAN sync), redesigns the Play Mode Selection flow (Solo / LAN), upgrades the main desert road with a seamless black asphalt PBR material and zero-FPS-drop shadows/reflections, cuts source size by **42.6%** without removing any files or features, and adds an AI-agent repository index + 4 Godot 4.7 optimization skills.

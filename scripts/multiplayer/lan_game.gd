@@ -222,7 +222,7 @@ func _physics_process(_delta: float) -> void:
 		rpc("_announce_vehicle", _own_idx)
 	if not _partner_custom_acked and _tick % 15 == 0:
 		rpc("_announce_customization", VehicleCustomization.pack_for_lan(_own_custom))
-	if _tick % 2 == 0:
+	if (_partner_acked or _remote_car != null) and _tick % 2 == 0:
 		rpc("_sync_state", _local_car.global_transform.orthonormalized())
 
 
