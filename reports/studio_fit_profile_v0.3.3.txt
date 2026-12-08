@@ -1,0 +1,23 @@
+# Studio frustum-fit CPU microprobe (v0.3.3)
+
+Godot 4.7.2, Linux sandbox, headless, warm project import and isolated user settings.
+Each row measures only `_fit_camera_to_car()` with a rotating vehicle: 4 warmup
+calls followed by 24 timed calls at 15-degree increments. The Studio schedules a
+fit approximately every 0.35 seconds while normal motion is enabled. These are
+per-call CPU wall times in this sandbox, not frame times, GPU results, physical
+phone measurements, or proof of smoothness on any target device.
+
+STUDIO_FRUSTUM_FIT_MS 1280x720 scale=1.0 car=0 n=24 mean=1.106 p95=1.187 max=1.211
+STUDIO_FRUSTUM_FIT_MS 1280x720 scale=1.0 car=1 n=24 mean=0.648 p95=0.898 max=0.909
+STUDIO_FRUSTUM_FIT_MS 1280x720 scale=1.0 car=2 n=24 mean=0.725 p95=0.783 max=0.799
+STUDIO_FRUSTUM_FIT_MS 1280x720 scale=1.0 car=3 n=24 mean=0.893 p95=0.990 max=0.992
+STUDIO_FRUSTUM_FIT_MS 1280x720 scale=1.0 car=4 n=24 mean=0.675 p95=0.918 max=1.019
+STUDIO_FRUSTUM_FIT_MS 1280x720 scale=1.0 car=5 n=24 mean=0.601 p95=0.655 max=0.678
+STUDIO_FRUSTUM_FIT_MS 512x320 scale=1.5 car=0 n=24 mean=1.415 p95=1.927 max=1.934
+STUDIO_FRUSTUM_FIT_MS 512x320 scale=1.5 car=1 n=24 mean=0.591 p95=0.626 max=0.626
+STUDIO_FRUSTUM_FIT_MS 512x320 scale=1.5 car=2 n=24 mean=0.742 p95=0.791 max=0.839
+STUDIO_FRUSTUM_FIT_MS 512x320 scale=1.5 car=3 n=24 mean=1.045 p95=1.425 max=1.543
+STUDIO_FRUSTUM_FIT_MS 512x320 scale=1.5 car=4 n=24 mean=0.703 p95=0.790 max=0.846
+STUDIO_FRUSTUM_FIT_MS 512x320 scale=1.5 car=5 n=24 mean=0.752 p95=0.872 max=0.930
+
+The probe exited 0 and emitted Godot ObjectDB/resources-in-use messages at shutdown.

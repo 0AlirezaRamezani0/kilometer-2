@@ -92,8 +92,14 @@ func _input(event: InputEvent) -> void:
 
 
 func set_simulated_raw_axis(axis: float) -> void:
-	_mouse_dragging = absf(axis) > 0.0001
-	_raw_axis = clampf(axis, -1.0, 1.0)
+	# Ignore synthetic input during an overlay/replay, including its latent raw
+	# state, so unblocking cannot resurrect a stale steering command.
+	if input_blocked:
+		_mouse_dragging = false
+		_raw_axis = 0.0
+	else:
+		_mouse_dragging = absf(axis) > 0.0001
+		_raw_axis = clampf(axis, -1.0, 1.0)
 	_recompute_output()
 	queue_redraw()
 
@@ -107,6 +113,9 @@ func _set_from_local_x(lx: float) -> void:
 
 
 func _recompute_output() -> void:
+	if input_blocked:
+		steer_value = 0.0
+		return
 	var mag := absf(_raw_axis)
 	if mag <= deadzone:
 		steer_value = 0.0
@@ -123,17 +132,17 @@ func _draw() -> void:
 	var half_w := maxf((size.x - 48.0) * 0.5, 20.0)
 
 	# Track rail + center deadzone band + active deflection bar
-	draw_line(Vector2(cx - half_w, cy), Vector2(cx + half_w, cy), Color(0.35, 0.40, 0.47, 0.90), 6.0)
+	draw_line(Vector2(cx - half_w, cy), Vector2(cx + half_w, cy), UiTheme.COLOR_SURFACE_BRIGHT, 6.0)
 	var dz_px := half_w * deadzone
-	draw_rect(Rect2(Vector2(cx - dz_px, cy - 9.0), Vector2(dz_px * 2.0, 18.0)), Color(0.45, 0.52, 0.60, 0.35), true)
+	draw_rect(Rect2(Vector2(cx - dz_px, cy - 9.0), Vector2(dz_px * 2.0, 18.0)), Color(UiTheme.COLOR_OUTLINE, 0.35), true)
 
 	var puck_x := cx + _raw_axis * half_w
 	if absf(steer_value) > 0.001:
 		draw_line(Vector2(cx, cy), Vector2(puck_x, cy), Color(UiTheme.COLOR_ACCENT_SECONDARY, 0.95), 6.0)
 
-	var puck_col := Color(UiTheme.COLOR_ACCENT_SECONDARY, 0.98) if absf(steer_value) > 0.001 else Color(0.85, 0.89, 0.94, 0.94)
+	var puck_col := UiTheme.COLOR_ACCENT_SECONDARY if absf(steer_value) > 0.001 else UiTheme.COLOR_ON_SURFACE_VARIANT
 	draw_circle(Vector2(puck_x, cy), 19.0, puck_col)
-	draw_circle(Vector2(puck_x, cy), 8.5, Color(0.10, 0.16, 0.24, 0.90))
+	draw_circle(Vector2(puck_x, cy), 8.5, UiTheme.COLOR_SURFACE)
 
 	var tsz := _tl_title.get_size()
 	_tl_title.draw(get_canvas_item(), Vector2((size.x - tsz.x) * 0.5, 10.0), Color(0.90, 0.93, 0.96, 0.95))

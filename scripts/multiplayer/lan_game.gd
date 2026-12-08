@@ -1,7 +1,7 @@
 extends Node3D
 
 ## K2-FIX-004: LAN game scene — reconstruction of the original test
-## build's LanGame (Node3D + EngineeredTestTrack + VehicleCameraRig +
+## build's LanGame (Node3D + the map scene + VehicleCameraRig +
 ## VehicleHud, vehicles named Player_<peer_id>), rebuilt on the
 ## current template's spawn/bind wiring.
 ##
@@ -16,7 +16,7 @@ extends Node3D
 
 const SLOT_OFFSET := 3.6
 
-var _track: DesertCircuit
+var _track: DepotMap
 var _rig: VehicleCameraRig
 var _hud: VehicleHud
 var _local_car: SaipaVehicleController = null
@@ -45,6 +45,13 @@ func _ready() -> void:
 	_track = $EngineeredTestTrack
 	_rig = $VehicleCameraRig
 	_hud = $VehicleHud
+	if not _session_active():
+		# The session can be torn down while this scene is still travelling
+		# through the async loading screen (disconnect-during-load race).
+		# Without an active peer there is no id to spawn under and no RPC
+		# channel: skip setup entirely — the disconnect handler has already
+		# queued the return to the lobby.
+		return
 	_own_idx = SettingsManager.selected_vehicle_index
 	_own_custom = SettingsManager.get_vehicle_customization(_own_idx)
 	var own_id := multiplayer.get_unique_id()
@@ -112,6 +119,8 @@ func _spawn_car(idx: int, slot: int, is_local: bool) -> SaipaVehicleController:
 ## per match. RPCs from anyone else, malformed vehicle indices
 ## and non-finite / out-of-world / teleporting sync states are dropped.
 func _is_partner(sender: int) -> bool:
+	if sender == 0 or multiplayer.multiplayer_peer == null:
+		return false
 	return sender != multiplayer.get_unique_id() and multiplayer.get_peers().has(sender)
 
 
@@ -168,11 +177,21 @@ func _announce_vehicle(idx: int) -> void:
 func _sync_state(tf: Transform3D) -> void:
 	if not _is_partner(multiplayer.get_remote_sender_id()):
 		return
-	var clean_tf := tf.orthonormalized()
-	var o := clean_tf.origin
-	if not (is_finite(o.x) and is_finite(o.y) and is_finite(o.z)):
+	# Check the ENTIRE transform before orthonormalizing. A finite position with
+	# NaN/Inf, singular, mirrored or extreme basis used to poison the replica.
+	if not tf.is_finite():
 		return
+	var o := tf.origin
 	if absf(o.x) > 620.0 or absf(o.z) > 720.0 or o.y < -5.0 or o.y > 80.0:
+		return
+	for axis in [tf.basis.x, tf.basis.y, tf.basis.z]:
+		var length_squared: float = axis.length_squared()
+		if length_squared < 0.0625 or length_squared > 16.0:
+			return
+	if tf.basis.determinant() < 0.001:
+		return
+	var clean_tf := tf.orthonormalized()
+	if not clean_tf.is_finite() or absf(clean_tf.basis.determinant() - 1.0) > 0.005:
 		return
 	var now_msec := Time.get_ticks_msec()
 	if _remote_has_state:
@@ -214,8 +233,6 @@ func _on_local_reset(_tf: Transform3D) -> void:
 
 func _physics_process(_delta: float) -> void:
 	_tick += 1
-	if _track != null and _local_car != null:
-		_track.update_telemetry(_local_car)
 	if not _session_active() or _local_car == null:
 		return
 	if not _partner_acked and _tick % 15 == 0:
@@ -262,22 +279,22 @@ func _animate_remote_visuals(prev_tf: Transform3D, curr_tf: Transform3D, delta: 
 	var target_steer := clampf(yaw_rate * 0.35, -0.45, 0.45) if absf(speed_mps) > 0.5 else 0.0
 	_remote_steer_vis = lerpf(_remote_steer_vis, target_steer, 1.0 - exp(-10.0 * delta))
 
-	var vis_wheels := [_remote_car.vis_wheel_fl, _remote_car.vis_wheel_fr, _remote_car.vis_wheel_rl, _remote_car.vis_wheel_rr]
-	for i in range(4):
-		var vw: Node3D = vis_wheels[i]
-		if vw == null:
+	# The replica does not run its own wheel sync (its physics is frozen) and there are no
+	# contact points to follow, so each wheel keeps its authored body-space hub and only
+	# the steer/spin angles are animated. `pose_visual_wheel` owns the rig conventions
+	# (left-wheel flip, in-body vs external pivots) for both local and remote vehicles.
+	var phys_wheels := _remote_car.get_physics_wheels()
+	for i in range(mini(4, phys_wheels.size())):
+		var pw: VehicleWheel3D = phys_wheels[i]
+		if pw == null:
 			continue
-		var is_left := (i == 0 or i == 2)
-		var is_front := (i < 2)
-		var b_steer := Basis(Vector3.UP, _remote_steer_vis if is_front else 0.0)
-		var b_spin := Basis(Vector3.RIGHT, _remote_wheel_spin)
-		var b_side := Basis(Vector3.UP, PI if is_left else 0.0)
-		vw.transform.basis = b_steer * b_spin * b_side
+		var steer := _remote_steer_vis if i < 2 else 0.0
+		_remote_car.pose_visual_wheel(i, pw.position, steer, _remote_wheel_spin)
 
 	var braking := (_remote_prev_speed - speed_mps) / delta > 3.5 and speed_mps > 0.8
 	_remote_prev_speed = speed_mps
 	if _remote_car.visual_model != null:
-		_remote_car.visual_model.update_cockpit_Telemetry(
+		_remote_car.visual_model.update_cockpit_telemetry(
 			clampf(-_remote_steer_vis / 0.45, -1.0, 1.0),
 			absf(speed_mps) * 3.6,
 			clampf(0.15 + absf(speed_mps) / 35.0 * 0.75, 0.15, 0.95),

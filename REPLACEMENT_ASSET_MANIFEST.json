@@ -1,0 +1,48 @@
+{
+  "project_version": "0.3.4.23 + replacement integration",
+  "source_project": "source_0.3.4.23",
+  "models": [
+    {
+      "id": "veh_03_ikco_dena_plus",
+      "name": "IKCO Dena Plus Turbo",
+      "model_path": "res://assets/vehicle/replacements/dena_plus/dena_plus.glb",
+      "sha256": "fc1331504add7a6bde18af56f90c687e3c02ba754201dbac7ca93e1c4b4f61d4",
+      "source_archive_sha256": "9cf92a96274567eb90594dd0ea6e10582091cdc53a221a5849396915735cce4f",
+      "wheelbase_m": 2.6691,
+      "wheel_radius_m": 0.321,
+      "preview_card": "assets/ui/vehicle_cards/card_dena_plus.webp",
+      "loading_plates": [
+        "assets/ui/loading/plate_dena_plus.png",
+        "assets/ui/loading/plate_dena_plus_portrait.png"
+      ]
+    },
+    {
+      "id": "veh_04_ikco_peugeot_pars_tu5",
+      "name": "IKCO Peugeot Pars TU5",
+      "model_path": "res://assets/vehicle/replacements/pars_tu5/pars_tu5.glb",
+      "sha256": "ee1257a5b5fe38fc3bbb4931630af9685db1728424425527645d0e3203bc8720",
+      "source_archive_sha256": "9abe815a0ad1af570090f249872e509ff1cac687ef77bdf77529bc891f199ce1",
+      "wheelbase_m": 2.5657,
+      "wheel_radius_m": 0.3027,
+      "preview_card": "assets/ui/vehicle_cards/card_pars_tu5.webp",
+      "loading_plates": [
+        "assets/ui/loading/plate_pars_tu5.png",
+        "assets/ui/loading/plate_pars_tu5_portrait.png"
+      ]
+    },
+    {
+      "id": "veh_05_peugeot_206_sd",
+      "name": "Peugeot 206 SD",
+      "model_path": "res://assets/vehicle/replacements/206_sd/206_sd.glb",
+      "sha256": "2781619d71b263631f7a679dc9d0f5e76616cff67f6a178b1afbd6f7ebdece2d",
+      "source_archive_sha256": "d655ddb19e5839678f77b3cf7a10015314695cd1c338f45de93c612cc226e79d",
+      "wheelbase_m": 2.443,
+      "wheel_radius_m": 0.3027,
+      "preview_card": "assets/ui/vehicle_cards/card_206_sd.webp",
+      "loading_plates": [
+        "assets/ui/loading/plate_206_sd.png",
+        "assets/ui/loading/plate_206_sd_portrait.png"
+      ]
+    }
+  ]
+}

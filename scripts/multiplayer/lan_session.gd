@@ -16,6 +16,9 @@ extends Node
 ## Registered as the "LanSession" autoload, like the original.
 
 const PORT := 42424
+## Optional test-harness override; ordinary devices keep the shipping port.
+## Both peers must use the same override. Invalid values fall back to PORT.
+const PORT_ENV := "K2_LAN_PORT"
 ## Host discovery (v0.3). A host answers beacons and periodically announces itself on the
 ## local subnet so the other device lists it automatically without typing an IP.
 ## Kept on a separate port from the game so a beacon can never be mistaken for a connection.
@@ -31,7 +34,11 @@ const BEACON_INTERVAL_SEC := 1.5
 const DISCOVERY_TIMEOUT_SEC := 2.0
 ## A host that stopped advertising is dropped from the list after this long.
 const HOST_TTL_SEC := 4.0
-const MAX_CLIENTS := 4
+## One host + exactly one client: the whole sync model (two 30 Hz car replicas,
+## slots keyed on peer id) only defines a two-player match. ENet refuses the third
+## socket at the transport level, and `_on_peer_connected` refuses it again in case
+## it completed its handshake before the flag was set.
+const MAX_CLIENTS := 1
 const CONNECT_TIMEOUT_SEC := 15.0
 ## Generous ENet peer timeout so slow Android shader compilation / scene loading
 ## during transition into `lan_game.tscn` never drops a freshly-connected partner.
@@ -78,6 +85,15 @@ var _sweep_retry_accum := 0.0
 
 func is_in_game() -> bool:
 	return state == State.IN_GAME
+
+
+static func game_port() -> int:
+	var raw := OS.get_environment(PORT_ENV)
+	if raw.is_valid_int():
+		var port := int(raw)
+		if port >= 1 and port <= 65535:
+			return port
+	return PORT
 
 
 func discovery_port() -> int:
@@ -292,18 +308,18 @@ func host_room() -> Error:
 	if _use_ws():
 		transport = "ws"
 		var ws := WebSocketMultiplayerPeer.new()
-		err = ws.create_server(PORT)
+		err = ws.create_server(game_port())
 		peer = ws
 	else:
 		transport = "enet"
 		var en := ENetMultiplayerPeer.new()
 		en.set_bind_ip("0.0.0.0")
-		err = en.create_server(PORT, MAX_CLIENTS)
+		err = en.create_server(game_port(), MAX_CLIENTS)
 		if err != OK:
 			# Fallback to dual-stack wildcard bind if explicit IPv4 bind fails on a platform
 			en = ENetMultiplayerPeer.new()
 			en.set_bind_ip("*")
-			err = en.create_server(PORT, MAX_CLIENTS)
+			err = en.create_server(game_port(), MAX_CLIENTS)
 		peer = en
 	if err != OK:
 		_fail("ساخت اتاق ناموفق بود؛ پورت ممکن است مشغول باشد. کد: " + str(err))
@@ -329,12 +345,12 @@ func join_room(ip: String) -> Error:
 	if _use_ws():
 		transport = "ws"
 		var ws := WebSocketMultiplayerPeer.new()
-		err = ws.create_client("ws://" + target + ":" + str(PORT))
+		err = ws.create_client("ws://" + target + ":" + str(game_port()))
 		peer = ws
 	else:
 		transport = "enet"
 		var en := ENetMultiplayerPeer.new()
-		err = en.create_client(target, PORT)
+		err = en.create_client(target, game_port())
 		peer = en
 	if err != OK:
 		_fail("نشانی IP معتبر نیست یا اتصال آغاز نشد. کد: " + str(err))
@@ -434,6 +450,13 @@ func _release_peer_deferred() -> void:
 
 
 func _on_peer_connected(id: int) -> void:
+	# A second client that finishes its handshake before the match starts would
+	# overwrite `_partner_peer_id` and then fight the first peer over the single
+	# remote replica in lan_game (both are "partners" to `_is_partner()`).
+	if is_host and _partner_peer_id != 0 and id != _partner_peer_id:
+		if multiplayer.multiplayer_peer != null:
+			multiplayer.multiplayer_peer.disconnect_peer(id)
+		return
 	if is_host and state == State.HOSTING:
 		_partner_peer_id = id
 		_relax_enet_timeouts()
@@ -459,7 +482,7 @@ func _on_connected_to_server() -> void:
 
 func _on_connection_failed() -> void:
 	_close_deferred_safe()
-	_fail("اتصال برقرار نشد؛ هر دو دستگاه روی یک Wi-Fi یا هات‌اسپات باشند و فایروال پورت 42424 را نبسته باشد.")
+	_fail("اتصال برقرار نشد؛ هر دو دستگاه روی یک Wi-Fi یا هات‌اسپات باشند و فایروال پورت %d را نبسته باشد." % game_port())
 
 
 func _on_peer_disconnected(id: int) -> void:
@@ -639,7 +662,7 @@ func _poll_discovery() -> void:
 					found = true
 					break
 			if not found:
-				hosts.append({"ip": from, "port": PORT, "name": name, "seen_at": now})
+				hosts.append({"ip": from, "port": game_port(), "name": name, "seen_at": now})
 				changed = true
 	# drop hosts that stopped answering
 	var keep: Array = []

@@ -1,0 +1,126 @@
+Kilometer 2 v0.3.4 — two-process LAN game integration on loopback
+Godot 4.7.2-stable. Each side used its own temporary user profile.
+Shutdown resource-use messages are preserved below and excluded by the harness.
+
+=== E2E enet, default port 42424 ===
+LAN game integration: Godot 4.7.2.stable.official.ed1daf0bf, transport enet, loopback
+--- host (exit 0) ---
+  [PASS] role_configured host
+  [PASS] real_lan_autoload_present 
+  [PASS] session_started code=0
+  [PASS] real_lan_game_loaded_through_transition 
+  [PASS] both_cars_and_reliable_handshakes_ready 
+  [PASS] different_vehicle_choices_replicated 
+  [PASS] per_vehicle_customization_replicated { "paint_index": 5, "finish_index": 0, "tint_index": 1, "rim_index": 0, "ride_height_index": 2, "engine_level": 2, "brake_level": 0, "suspension_level": 1, "grip_level": 0 }
+  [PASS] replica_transforms_finite 
+  [PASS] both_peers_checked_initial_state 
+  [PASS] driving_input_available 
+  [PASS] driving_state_moves_remote_replica 
+  [PASS] malformed_rpc_defaults_bad_field_preserves_valid_field 
+  [PASS] both_peers_completed_data_checks 
+  [PASS] host_returns_idle_after_disconnect 
+  [PASS] host_returns_to_real_lobby 
+  [PASS] no_captured_engine_errors 
+=== LAN GAME E2E host: 16 passed, 0 failed, 0 engine errors ===
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+--- client (exit 0) ---
+  [PASS] role_configured client
+  [PASS] real_lan_autoload_present 
+  [PASS] session_started code=0
+  [PASS] real_lan_game_loaded_through_transition 
+  [PASS] both_cars_and_reliable_handshakes_ready 
+  [PASS] different_vehicle_choices_replicated 
+  [PASS] per_vehicle_customization_replicated { "paint_index": 3, "finish_index": 0, "tint_index": 1, "rim_index": 0, "ride_height_index": 2, "engine_level": 1, "brake_level": 0, "suspension_level": 1, "grip_level": 0 }
+  [PASS] replica_transforms_finite 
+  [PASS] both_peers_checked_initial_state 
+  [PASS] driving_input_available 
+  [PASS] driving_state_moves_remote_replica 
+  [PASS] both_peers_completed_data_checks 
+  [PASS] host_acknowledged_data_checks 
+  [PASS] client_disconnects_cleanly 
+  [PASS] no_captured_engine_errors 
+=== LAN GAME E2E client: 15 passed, 0 failed, 0 engine errors ===
+ERROR: 10 resources still in use at exit (run with --verbose for details).
+RESULT: LAN game integration green (enet)
+=== E2E ws, default port 42424 ===
+LAN game integration: Godot 4.7.2.stable.official.ed1daf0bf, transport ws, loopback
+--- host (exit 0) ---
+  [PASS] role_configured host
+  [PASS] real_lan_autoload_present 
+  [PASS] session_started code=0
+  [PASS] real_lan_game_loaded_through_transition 
+  [PASS] both_cars_and_reliable_handshakes_ready 
+  [PASS] different_vehicle_choices_replicated 
+  [PASS] per_vehicle_customization_replicated { "paint_index": 5, "finish_index": 0, "tint_index": 1, "rim_index": 0, "ride_height_index": 2, "engine_level": 2, "brake_level": 0, "suspension_level": 1, "grip_level": 0 }
+  [PASS] replica_transforms_finite 
+  [PASS] both_peers_checked_initial_state 
+  [PASS] driving_input_available 
+  [PASS] driving_state_moves_remote_replica 
+  [PASS] malformed_rpc_defaults_bad_field_preserves_valid_field 
+  [PASS] both_peers_completed_data_checks 
+  [PASS] host_returns_idle_after_disconnect 
+  [PASS] host_returns_to_real_lobby 
+  [PASS] no_captured_engine_errors 
+=== LAN GAME E2E host: 16 passed, 0 failed, 0 engine errors ===
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+--- client (exit 0) ---
+  [PASS] role_configured client
+  [PASS] real_lan_autoload_present 
+  [PASS] session_started code=0
+  [PASS] real_lan_game_loaded_through_transition 
+  [PASS] both_cars_and_reliable_handshakes_ready 
+  [PASS] different_vehicle_choices_replicated 
+  [PASS] per_vehicle_customization_replicated { "paint_index": 3, "finish_index": 0, "tint_index": 1, "rim_index": 0, "ride_height_index": 2, "engine_level": 1, "brake_level": 0, "suspension_level": 1, "grip_level": 0 }
+  [PASS] replica_transforms_finite 
+  [PASS] both_peers_checked_initial_state 
+  [PASS] driving_input_available 
+  [PASS] driving_state_moves_remote_replica 
+  [PASS] both_peers_completed_data_checks 
+  [PASS] host_acknowledged_data_checks 
+  [PASS] client_disconnects_cleanly 
+  [PASS] no_captured_engine_errors 
+=== LAN GAME E2E client: 15 passed, 0 failed, 0 engine errors ===
+ERROR: 10 resources still in use at exit (run with --verbose for details).
+RESULT: LAN game integration green (ws)
+
+--- ENet custom port 43888, with default 42424 deliberately blocked ---
+Testing actual game on 43888 while 42424 is blocked
+LAN game integration: Godot 4.7.2.stable.official.ed1daf0bf, transport enet, loopback
+--- host (exit 0) ---
+  [PASS] role_configured host
+  [PASS] real_lan_autoload_present 
+  [PASS] session_started code=0
+  [PASS] real_lan_game_loaded_through_transition 
+  [PASS] both_cars_and_reliable_handshakes_ready 
+  [PASS] different_vehicle_choices_replicated 
+  [PASS] per_vehicle_customization_replicated { "paint_index": 5, "finish_index": 0, "tint_index": 1, "rim_index": 0, "ride_height_index": 2, "engine_level": 2, "brake_level": 0, "suspension_level": 1, "grip_level": 0 }
+  [PASS] replica_transforms_finite 
+  [PASS] both_peers_checked_initial_state 
+  [PASS] driving_input_available 
+  [PASS] driving_state_moves_remote_replica 
+  [PASS] malformed_rpc_defaults_bad_field_preserves_valid_field 
+  [PASS] both_peers_completed_data_checks 
+  [PASS] host_returns_idle_after_disconnect 
+  [PASS] host_returns_to_real_lobby 
+  [PASS] no_captured_engine_errors 
+=== LAN GAME E2E host: 16 passed, 0 failed, 0 engine errors ===
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+--- client (exit 0) ---
+  [PASS] role_configured client
+  [PASS] real_lan_autoload_present 
+  [PASS] session_started code=0
+  [PASS] real_lan_game_loaded_through_transition 
+  [PASS] both_cars_and_reliable_handshakes_ready 
+  [PASS] different_vehicle_choices_replicated 
+  [PASS] per_vehicle_customization_replicated { "paint_index": 3, "finish_index": 0, "tint_index": 1, "rim_index": 0, "ride_height_index": 2, "engine_level": 1, "brake_level": 0, "suspension_level": 1, "grip_level": 0 }
+  [PASS] replica_transforms_finite 
+  [PASS] both_peers_checked_initial_state 
+  [PASS] driving_input_available 
+  [PASS] driving_state_moves_remote_replica 
+  [PASS] both_peers_completed_data_checks 
+  [PASS] host_acknowledged_data_checks 
+  [PASS] client_disconnects_cleanly 
+  [PASS] no_captured_engine_errors 
+=== LAN GAME E2E client: 15 passed, 0 failed, 0 engine errors ===
+ERROR: 10 resources still in use at exit (run with --verbose for details).
+RESULT: LAN game integration green (enet)

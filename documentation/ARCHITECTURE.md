@@ -23,28 +23,28 @@ Design invariants (enforced by tests, do not break them):
 | Path | Contents |
 |---|---|
 | `project.godot` | Engine config: main scene, input actions, GL Compatibility, Jolt, 60 Hz physics |
-| `export_presets.cfg` | Android preset (`k2-v0.3.2-arm64.apk`, `v0.3.2` / code 16); excludes `tests/`, `tools/`, `qa/`, `reports/` |
+| `export_presets.cfg` | Android preset (`k2-v0.3.4-stable-arm64.apk`, `v0.3.4 stable` / code 26); excludes `tests/`, `tools/`, `qa/`, `reports/` |
 | `scenes/main/` | `main_driving_template.tscn` — the playable scene (5 root nodes; content code-driven) |
 | `scenes/multiplayer/` | `lan_lobby.tscn`, `lan_game.tscn` — 2-player local Wi-Fi / hotspot LAN lobby and driving scene |
 | `scenes/ui/` | `main_menu.tscn`, `settings_panel.tscn`, `vehicle_hud.tscn`, `loading_screen.tscn` (thin scenes: root node + script) |
-| `scenes/vehicle/` | 18 scenes: for each of 6 cars `*_vehicle.tscn` (physics rig), `*_visual.tscn` (body rig), `*_showcase.tscn` (body + 4 wheel meshes for the showroom) |
+| `scenes/vehicle/` | 18 scenes: for each of 6 catalog cars `*_vehicle.tscn` (physics rig), `*_visual.tscn` (body rig), `*_showcase.tscn` (body + 4 wheel meshes for the showroom) |
 | `scenes/camera/` | `vehicle_camera_rig.tscn` (SpringArm3D + Camera3D) |
-| `scenes/track/` | `test_track.tscn` |
+| `scenes/map/` | `depot_map.tscn` |
 | `scenes/preview/` | `asset_integration_preview.tscn` — studio scene used by the carpack integration suite |
-| `scripts/` | Mirrors `scenes/` (`audio/ camera/ main/ multiplayer/ preview/ track/ ui/ vehicle/`). 32 production scripts (see `PROJECT_INDEX.md`) |
+| `scripts/` | Mirrors `scenes/` (`audio/ camera/ main/ map/ multiplayer/ preview/ ui/ vehicle/`). 39 production scripts (see `PROJECT_INDEX.md`) |
 | `assets/fonts/` | Estedad + Changa (used), Vazirmatn (kept, unused) + OFL licenses |
 | `assets/vehicle/` | Sport Pride `saipa_pride_body/wheel.glb` + extracted textures |
-| `assets/vehicle/carpack/veh_01…05/` | Per-vehicle `*_body.glb`, `*_wheel.glb`, extracted textures |
-| `assets/track/textures/` | Seamless black asphalt PBR maps (`road_asphalt_albedo.jpg`, `normal.png`, `roughness.png`) |
-| `tests/` | 21 headless SceneTree suites, 970+ checks |
-| `tools/` | `capture_previews.gd` — screenshot tool (dev-only, export-excluded) |
+| `assets/vehicle/carpack/veh_01…05/` | Five catalog cars with per-vehicle `*_body.glb`, `*_wheel.glb`, and extracted textures; Sport Pride uses the baseline assets |
+| `assets/map/` | «MAP V3» `depot_map_v3.glb` (19 MB merged mobile build) + surveyed `obstacles.json` / `ground.json` + asphalt ground texture |
+| `tests/` | Headless SceneTree suites; current check totals are recorded in `documentation/TESTING.md` |
+| `tools/` | `capture_previews.gd` / `capture_map_plate.gd` — screenshot tools; `map_survey/` — offline collision/spawn survey (dev-only, export-excluded) |
 | `reports/` | `screenshots/` (16 review images), `physics_metrics.json`, `integration_metrics.json` (test outputs) |
 
 Scenes are intentionally thin: node structure that must be tuned visually lives in `.tscn`; everything else is built in code so diffs stay reviewable.
 
 ## 3. Main scenes
 
-- **`scenes/ui/main_menu.tscn`** (project main scene) — `scripts/ui/main_menu.gd` builds the 3D showroom and the RTL menu card in code. Since **v0.1-b4** the stage is the **desert-garage diorama** (`assets/environment/garage/garage_desert_lite.glb` — 1.4 MB optimised build; the full 5.7 MB conversion `garage_desert.glb` stays as a fallback — CC BY-NC 4.0): `_build_garage_stage()` instantiates it, culls the roof slabs above 6.3 m, merges all meshes into one `ArrayMesh` with one surface per material (`_garage_merge_by_material`, 49 → ≤16 surfaces), grades the materials to the graphite night palette, re-seats the model on `y = 0` and seats the wheels on the model's own turntable disc (`_garage_turntable_surface_y()` measures the disc surface from the mesh — 0.144 m — and the car is parked at y = 0.148). The v0.1-b3 procedural hangar (environment, key/fill/rim lights, floor, rotating platform, accent ring) is kept intact as `_build_procedural_hangar()` and is used when `--hangar-stage` is passed or the model is missing. `_show_vehicle()` instantiates the catalog **`showcase_scene`** (body + wheels; using `visual_scene` here was the 3.1.1 no-wheels bug).
+- **`scenes/ui/main_menu.tscn`** (project main scene) — `scripts/ui/main_menu.gd` builds the 3D showroom and the RTL menu card in code. Android handheld orientation is locked to landscape; in the garage, rail gestures scroll only and explicit card activation changes the selection. Since **v0.1-b4** the stage is the **desert-garage diorama** (`assets/environment/garage/garage_desert_lite.glb` — 1.4 MB optimised build; the full 5.7 MB conversion `garage_desert.glb` stays as a fallback — CC BY-NC 4.0): `_build_garage_stage()` instantiates it, culls the roof slabs above 6.3 m, merges all meshes into one `ArrayMesh` with one surface per material (`_garage_merge_by_material`, 49 → ≤16 surfaces), grades the materials to the graphite night palette, re-seats the model on `y = 0` and seats the wheels on the model's own turntable disc (`_garage_turntable_surface_y()` measures the disc surface from the mesh — 0.144 m — and the car is parked at y = 0.148). The v0.1-b3 procedural hangar (environment, key/fill/rim lights, floor, rotating platform, accent ring) is kept intact as `_build_procedural_hangar()` and is used when `--hangar-stage` is passed or the model is missing. `_show_vehicle()` instantiates the catalog **`showcase_scene`** (body + wheels; using `visual_scene` here was the 3.1.1 no-wheels bug).
 - **`scenes/main/main_driving_template.tscn`** — root `Node3D` + `scripts/main/main_driving_template.gd` coordinator. Children: `EngineeredTestTrack`, `VehicleCameraRig`, `VehicleHud`. `_ready()` spawns the persisted vehicle once, resets it to the track spawn, binds camera/HUD, then applies graphics exactly once.
 
 ## 4. Gameplay systems
@@ -53,13 +53,15 @@ Scenes are intentionally thin: node structure that must be tuned visually lives 
 |---|---|---|
 | Vehicle physics | `scripts/vehicle/saipa_vehicle_controller.gd` (`SaipaVehicleController extends VehicleBody3D`) | Engine/brake/reverse gear state machine, speed-sensitive steering, suspension/tire setup, surface-grip sampling via `surface_grip` metadata, anti-roll torque, rollover recovery, visual-wheel synchronization (right-handed bases), cockpit telemetry push |
 | Visual model | `scripts/vehicle/saipa_visual_model.gd` | Body hierarchy, paint, headlights/brake lights, cockpit wheel/gauge needles, LOD tier application, runtime static batching |
-| Vehicle catalog | `scripts/vehicle/vehicle_catalog.gd` | Single registry of the 6 vehicles: scene paths, mass, wheelbase, wheel radius, FA/EN names, paint |
+| Vehicle catalog | `scripts/vehicle/vehicle_catalog.gd` | Single registry of six vehicles: scene paths, mass, wheelbase, wheel radius, FA/EN names, paint |
 | Camera | `scripts/camera/vehicle_camera_rig.gd` | Single free-follow: smoothed pivot + yaw, physics-tick update after the vehicle (`process_physics_priority = 10`), SpringArm3D collision, FOV from settings, diagnostics for tests/HUD |
-| Track | `scripts/track/desert_circuit.gd` | Commissioned desert circuit: surveyed collision plan, kerbs, start-gantry countdown, 12 checkpoints, lap timing, off-track/wrong-way telemetry, per-tier shadows |
+| Map | `scripts/map/depot_map.gd` | «MAP V3» industrial depot: one merged GLB (61 draw calls, 255k tris), 1,200 m ground plate, 832 surveyed collision boxes, shadow-pass pruning and per-tier shadow budgets. Free driving — no lap, sectors or countdown |
 | LAN multiplayer | `scripts/multiplayer/lan_session.gd`, `lan_lobby.gd`, `lan_game.gd` | Autoload `LanSession` (ENet + UDP host discovery with subnet/gateway probes), lobby UI, 30 Hz kinematic replica sync |
 | Input | `scripts/vehicle/vehicle_input_map.gd` | Idempotent runtime guarantee of the 7 InputMap actions (also persisted in `project.godot`) |
 
 ## 5. UI systems (v0.1-b3 "Proving Ground")
+
+The customization workbench keeps its outer shell physically LTR so the right-side panel and camera reservation agree, while its contents are RTL. Compact editors scroll and keep navigation/reset pinned; see `CUSTOMIZATION_REDESIGN.md`.
 
 | Component | File | Notes |
 |---|---|---|

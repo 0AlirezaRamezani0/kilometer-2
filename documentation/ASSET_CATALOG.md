@@ -30,6 +30,19 @@ dropped so the orbit camera stays inside the workshop, all meshes are merged int
 with one surface per material (49 → ≤16 draw calls), the materials are graded to the graphite
 night-studio palette, and the car sits on the raised turntable (y ≈ 0.19 m).
 
+## 1c. Driving map — «MAP V3» industrial depot (v0.3.3)
+
+| File | Format | Size | Content | Licence |
+|---|---|---|---|---|
+| `assets/map/depot_map_v3.glb` | glTF 2.0 (binary, textures embedded) | 29.5 MB on disk (~5.9 MB inside Godot after import) | 1 mesh / **61 primitives = 61 draw calls** / 255,306 tris / 55 textures; 446.0 × 397.9 m walled depot (7 hangar variants, oil tanks, cargo containers, pallets, pipes, generators, concrete fence, road ribbon) | supplied by the project owner, no licence statement — `LICENSES.md` §10 |
+| `assets/map/asphalt_ground.jpg` | JPEG 1024² | 425 KB | the map's own seamless asphalt, re-used for the 1,200 m ground plate (8 m tile) | same as above |
+| `assets/map/obstacles.json` | JSON | 46 KB | **832** axis-aligned collision boxes surveyed from the GLB (1 m occupancy raster + greedy cover) | generated — MIT (project code) |
+| `assets/map/ground.json` | JSON | <1 KB | yard plane height (0.06 m), surveyed spawn (45.50, 0.06, −85.45, yaw 90°) and map bounds | generated — MIT |
+
+Regenerate the two plans with `python3 tools/map_survey/survey.py` after any art change; the
+runtime treatment (embedded import, shadow pruning, one ground plate) is documented in
+`documentation/DEPOT_MAP.md`.
+
 ## 2. Fonts
 
 | Files | Purpose | License |
@@ -45,7 +58,8 @@ night-studio palette, and the car sits on the raised turntable (y ≈ 0.19 m).
 
 ## 3. Procedural / code-generated content (no external files)
 
-- Engineered test track geometry, materials and scenery (`scripts/track/engineered_test_track.gd`) — MIT (project code).
+- Depot map ground plate, surveyed collision and spawn (`scripts/map/depot_map.gd`, `tools/map_survey/survey.py`, `assets/map/{obstacles,ground}.json`) — MIT (project code).
+- «MAP V3» depot geometry (`assets/map/depot_map_v3.glb`) — supplied asset, see `THIRD_PARTY_ASSETS.md` §9 and `LICENSES.md` §10.
 - Showroom stage, lighting and UI (built in code) — MIT.
 - `icon.svg` — project icon.
 

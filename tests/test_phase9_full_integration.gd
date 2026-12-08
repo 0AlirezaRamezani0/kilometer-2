@@ -59,7 +59,7 @@ func _run_all() -> void:
 	var car: SaipaVehicleController = main.vehicle
 	var cam_rig: VehicleCameraRig = main.camera_rig
 	var hud: VehicleHud = main.hud
-	var track: DesertCircuit = main.track
+	var track: DepotMap = main.track
 
 	check(car != null and cam_rig != null and hud != null and track != null, "all_core_subsystems_bound")
 	check(ProjectSettings.get_setting("application/config/name") == "Kilometer 2", "project_name_is_kilometer_2")
@@ -73,23 +73,21 @@ func _run_all() -> void:
 			static_body_count += 1
 		for ch in n.get_children():
 			stack.append(ch)
-	# v0.2-b1: the map is the desert circuit. The old expectation (10 bodies:
-	# 2 shared surfaces + 7 slalom cones + 1 grass floor) described the procedural
-	# proving ground that this build replaces, so it is updated deliberately:
-	# 3 bodies now — DryTrackStaticBody (asphalt ribbon), SandStaticBody (low-grip
-	# floor), CircuitBoundary (terrain-edge walls). Nothing was silently dropped;
-	# the cones/skidpad no longer exist because their map does not.
-	check(static_body_count == 3, "track_static_bodies_asphalt_sand_boundary", "(count=%d)" % static_body_count)
-	check(track.find_child("DryTrackStaticBody", true, false) != null and track.find_child("SandStaticBody", true, false) != null, "track_shared_surface_bodies_exist")
-	check(track.find_child("CircuitBoundary", true, false) != null, "track_boundary_walls_exist")
-	var asphalt := track.find_child("DryTrackStaticBody", true, false) as StaticBody3D
-	var sand := track.find_child("SandStaticBody", true, false) as StaticBody3D
-	check(asphalt != null and float(asphalt.get_meta("surface_grip", 0.0)) == 1.0, "asphalt_surface_grip_is_1")
-	check(sand != null and float(sand.get_meta("surface_grip", 0.0)) == 0.5, "sand_surface_grip_is_half")
-	check(track.get_track_length() > 300.0 and track.get_track_length() < 420.0, "circuit_length_matches_survey", "(len=%.1f m)" % track.get_track_length())
-	check(track.sample_count() >= 300, "circuit_centerline_sampled_1m", "(samples=%d)" % track.sample_count())
-	check(track.get_node_or_null("StartLamp0") != null and track.get_node_or_null("StartLamp4") != null, "start_gantry_lamps_exist")
-	check(track.get_lap_state().has("lap") and track.get_lap_state().has("sector"), "lap_state_exposed")
+	# v0.3.3: the map is the depot («MAP V3»), so the expectation is rebuilt around it. The
+	# retired circuit contributed three bodies (asphalt ribbon, sand floor, boundary walls) and
+	# drew a 356 m racing line with lamps and sectors; the depot contributes the ground plate and
+	# the surveyed obstacle body, and no race state at all. The art's own collision lives in the
+	# imported GLB, which is why the count dropped rather than the check being deleted.
+	check(static_body_count == 2, "map_static_bodies_ground_and_obstacles", "(count=%d)" % static_body_count)
+	var ground := track.find_child("GroundStaticBody", true, false) as StaticBody3D
+	check(ground != null and float(ground.get_meta("surface_grip", 0.0)) == DepotMap.YARD_GRIP,
+		"ground_surface_grip_is_the_maps_yard_grip")
+	check(track.find_child("MapObstacles", true, false) != null, "surveyed_obstacles_are_solid")
+	check(track.map_surface_count() == 61, "depot_imports_as_61_draw_calls", "(surfaces=%d)" % track.map_surface_count())
+	check(track.shadow_pruned_count() > 0, "depot_shadow_casters_pruned")
+	check(is_equal_approx(track.get_track_length(), 0.0), "no_racing_line_on_the_depot_map")
+	check(track.get_node_or_null("StartLamp0") == null, "start_gantry_lamps_retired")
+	check(int(track.get_lap_state().get("sectors_total", -1)) == 0, "race_state_is_idle")
 	check(car.visual_model.find_child("BatchedExteriorShell", false, false) != null, "vehicle_runtime_surface_batching_active")
 
 	# 2. Persian HUD Typography & Initial Telemetry
@@ -149,7 +147,15 @@ func _run_all() -> void:
 	# 7. HUD Reset Button
 	hud.reset_button.pressed.emit()
 	await step_frames(30)
-	check(car.current_speed_kmh < 0.3 and car.global_position.distance_to(track.get_spawn_transform().origin) < 0.35, "hud_reset_restores_spawn_cleanly")
+	# v0.3.3: the depot spawn is on the yard plate at y = 0.06, so the car settles ~0.4 m below the
+	# spawn marker's own height once the suspension compresses; the reset is judged on the ground
+	# plane (XZ on the marker, Y on the yard), not on a 0.35 m sphere around the marker.
+	var spawn_origin: Vector3 = track.get_spawn_transform().origin
+	var on_marker := Vector2(car.global_position.x - spawn_origin.x, car.global_position.z - spawn_origin.z).length() < 0.35
+	var on_yard := absf(car.global_position.y - spawn_origin.y) < 1.0
+	check(car.current_speed_kmh < 0.3 and on_marker and on_yard, "hud_reset_restores_spawn_cleanly",
+		"(pos %s vs spawn %s, speed %.2f km/h, on_marker=%s on_yard=%s)"
+		% [car.global_position, spawn_origin, car.current_speed_kmh, on_marker, on_yard])
 
 	# 8. Steering Mode 1: Button Pads
 	# v0.2-b1: the map changed, so the steering checks are now measured in the car's own

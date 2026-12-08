@@ -7,8 +7,24 @@ build/
 *.apk
 *.aab
 
+# Private signing material and local environment settings must stay outside Git.
+# This does not remove secrets that were already tracked: check git status/history.
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.key
+.env
+.env.*
+!.env.example
+
 # OS / editor noise
 .DS_Store
 Thumbs.db
 *~
 *.tmp
+__pycache__/
+*.pyc
+
+# Build artifacts of tools/render_car_cards.sh (regenerated on demand, ~40 MB)
+tools/_car_glb/

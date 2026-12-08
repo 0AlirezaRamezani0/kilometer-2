@@ -1,0 +1,23 @@
+{
+  "source": "MAP V3 (depot_map_v3.glb) yard plane + road survey",
+  "yard_y": 0.063,
+  "spawn": {
+    "x": 45.5,
+    "y": 0.063,
+    "z": -85.45,
+    "yaw": 90.0,
+    "clearance": 23.0
+  },
+  "map_bounds": {
+    "min": [
+      -223.0,
+      -14.32,
+      -198.95
+    ],
+    "max": [
+      223.0,
+      12.65,
+      198.95
+    ]
+  }
+}

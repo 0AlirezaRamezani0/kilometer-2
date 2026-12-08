@@ -1,6 +1,6 @@
 extends SceneTree
 
-## K2-FINAL-003: engine audio — one licensed recording per car.
+## K2-FINAL-003: engine audio — existing licensed engine loops are mapped to all six vehicle slots.
 ## Headless VM has no audio hardware (dummy driver), so this asserts
 ## player STATE and file identity, not audibility. File-level sound
 ## character (spectral centroid / dominant frequency / peak) was
@@ -14,9 +14,9 @@ const EXPECTED: Array[String] = [
 	"res://assets/audio/engine/engine_sport_pride.ogg",
 	"res://assets/audio/engine/engine_tara.ogg",
 	"res://assets/audio/engine/engine_megan.ogg",
-	"res://assets/audio/engine/engine_pride132.ogg",
-	"res://assets/audio/engine/engine_quick.ogg",
 	"res://assets/audio/engine/engine_samand.ogg",
+	"res://assets/audio/engine/engine_quick.ogg",
+	"res://assets/audio/engine/engine_pride132.ogg",
 ]
 
 

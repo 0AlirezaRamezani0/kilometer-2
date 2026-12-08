@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Comprehensive Phase 7 Automated Validation Suite for the 5 Integrated Source A Vehicles,
+## Comprehensive Phase 7 Automated Validation Suite for the current 5 non-baseline vehicles,
 ## Live 6-Vehicle Main-Scene Switching, Memory/Node Hygiene, and Dedicated Studio Preview Scene.
 
 var passed: int = 0
@@ -49,6 +49,7 @@ func _run_suite() -> void:
 	var main_path := str(ProjectSettings.get_setting("application/run/main_scene"))
 	_check(main_path == "res://scenes/ui/main_menu.tscn", "boot_scene_is_main_menu_pass2", main_path)
 	_check(ResourceLoader.exists("res://scenes/main/main_driving_template.tscn"), "driving_scene_still_exists", main_path)
+	# The catalog and integrated studio preview use the same six-vehicle fleet.
 	_check(VehicleCatalog.get_count() == 6, "catalog_has_6_vehicles", "count=%d" % VehicleCatalog.get_count())
 
 	# 2. Audit Showcase Geometry, Materials, Proxy Stripping & Ground Plane for all 5 integrated cars
@@ -102,7 +103,7 @@ func _run_suite() -> void:
 		_check(absf(world_aabb.position.y) < 0.025, "%s_tires_grounded_at_y_zero" % vid, "min_y=%.4f" % world_aabb.position.y)
 		_check(world_aabb.size.x > 1.70 and world_aabb.size.x < 2.35, "%s_realistic_metric_width" % vid, "w=%.3f m" % world_aabb.size.x)
 		_check(world_aabb.size.y > 1.30 and world_aabb.size.y < 1.85, "%s_realistic_metric_height" % vid, "h=%.3f m" % world_aabb.size.y)
-		_check(world_aabb.size.z > 4.20 and world_aabb.size.z < 5.15, "%s_realistic_metric_length" % vid, "l=%.3f m" % world_aabb.size.z)
+		_check(world_aabb.size.z > 4.00 and world_aabb.size.z < 5.15, "%s_realistic_metric_length" % vid, "l=%.3f m" % world_aabb.size.z)
 
 		sc.queue_free()
 		await process_frame
@@ -206,7 +207,7 @@ func _run_suite() -> void:
 		await process_frame
 		_check(prev.spawned_showcases.size() == 6, "preview_scene_spawns_all_6_vehicles", "count=%d" % prev.spawned_showcases.size())
 		_check(prev.preview_camera != null and prev.preview_camera.current, "preview_camera_is_current")
-		for p_idx in range(7):
+		for p_idx in range(7):   # presets 0..6 (0 = all cars, 1..6 = one plinth each)
 			prev.set_camera_preset(p_idx)
 			await process_frame
 		_check(prev.active_preset == 6, "preview_camera_presets_0_to_6_work")

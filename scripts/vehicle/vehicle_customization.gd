@@ -91,10 +91,18 @@ const RIM_MATERIAL_MAP: Dictionary = {
 	"sport_pride": ["tex_gra_57o"],
 	"veh_01_ikco_tara": ["wheel.0", "wheel.2"],
 	"veh_02_megan": ["wheel_rf.2", "wheel_rf.1"],
-	"veh_03_pride_132": ["wheel.1"],
-	"veh_04_quick": ["dashbord.0", "front_bump_ok.2"],
-	"veh_05_samand_ef7": ["wheel.1"],
+	"veh_03_ikco_dena_plus": ["m_alloy_rim_silver"],
+	"veh_04_ikco_peugeot_pars_tu5": ["mat_rim_metal"],
+	"veh_05_peugeot_206_sd": ["mat_rim_metal"],
 }
+
+## True when the car has at least one verified rim material, or is a future car
+## that falls back to the generic filter.
+static func has_tunable_rims(vehicle_id: String) -> bool:
+	if not RIM_MATERIAL_MAP.has(vehicle_id):
+		return true
+	var targets: Array = RIM_MATERIAL_MAP[vehicle_id]
+	return not targets.is_empty()
 
 
 static func default_config() -> Dictionary:
@@ -116,15 +124,19 @@ static func sanitize(raw: Variant) -> Dictionary:
 	if not (raw is Dictionary):
 		return out
 	var d := raw as Dictionary
-	out["paint_index"] = clampi(int(d.get("paint_index", out["paint_index"])), 0, PAINT_PRESETS.size() - 1)
-	out["finish_index"] = clampi(int(d.get("finish_index", out["finish_index"])), 0, FINISH_PRESETS.size() - 1)
-	out["tint_index"] = clampi(int(d.get("tint_index", out["tint_index"])), 0, TINT_PRESETS.size() - 1)
-	out["rim_index"] = clampi(int(d.get("rim_index", out["rim_index"])), 0, RIM_PRESETS.size() - 1)
-	out["ride_height_index"] = clampi(int(d.get("ride_height_index", out["ride_height_index"])), 0, RIDE_HEIGHT_PRESETS.size() - 1)
-	out["engine_level"] = clampi(int(d.get("engine_level", out["engine_level"])), 0, ENGINE_PRESETS.size() - 1)
-	out["brake_level"] = clampi(int(d.get("brake_level", out["brake_level"])), 0, BRAKE_PRESETS.size() - 1)
-	out["suspension_level"] = clampi(int(d.get("suspension_level", out["suspension_level"])), 0, SUSPENSION_PRESETS.size() - 1)
-	out["grip_level"] = clampi(int(d.get("grip_level", out["grip_level"])), 0, GRIP_PRESETS.size() - 1)
+	var sizes := {
+		"paint_index": PAINT_PRESETS.size(),
+		"finish_index": FINISH_PRESETS.size(),
+		"tint_index": TINT_PRESETS.size(),
+		"rim_index": RIM_PRESETS.size(),
+		"ride_height_index": RIDE_HEIGHT_PRESETS.size(),
+		"engine_level": ENGINE_PRESETS.size(),
+		"brake_level": BRAKE_PRESETS.size(),
+		"suspension_level": SUSPENSION_PRESETS.size(),
+		"grip_level": GRIP_PRESETS.size(),
+	}
+	for key in sizes:
+		out[key] = ValueSanitizer.bounded_integer(d.get(key, out[key]), int(out[key]), 0, int(sizes[key]) - 1)
 	return out
 
 
@@ -161,16 +173,17 @@ static func effective_specs(entry: Dictionary, raw_cfg: Variant) -> Dictionary:
 	}
 
 
-static func _find_visual_model(scope: Node) -> SaipaVisualModel:
+## Returns the car's visual rig through the shared `VehicleVisualModel` interface.
+static func _find_visual_model(scope: Node) -> VehicleVisualModel:
 	if scope == null:
 		return null
-	if scope is SaipaVisualModel:
-		return scope as SaipaVisualModel
+	if scope is VehicleVisualModel:
+		return scope as VehicleVisualModel
 	var stack: Array[Node] = [scope]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
-		if n is SaipaVisualModel:
-			return n as SaipaVisualModel
+		if n is VehicleVisualModel:
+			return n as VehicleVisualModel
 		for ch in n.get_children():
 			stack.append(ch)
 	return null
@@ -183,7 +196,7 @@ static func _collect_wheel_roots(scope: Node) -> Array[Node3D]:
 	var stack: Array[Node] = [scope]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
-		if n is Node3D and (n.name.begins_with("WheelMount") or n.name.begins_with("VisWheel")):
+		if n is Node3D and (n.name.begins_with("WheelMount") or n.name.begins_with("VisWheel") or (n.name.begins_with("Wheel_") and n.name.ends_with("_Pivot"))):
 			roots.append(n as Node3D)
 			continue
 		for ch in n.get_children():
@@ -275,10 +288,16 @@ static func _apply_visual_only(scope: Node, vehicle_index: int, raw_cfg: Variant
 			float(tint["opacity"])
 		)
 		if move_body_height:
-			if not vm.has_meta("k2_base_body_y"):
-				vm.set_meta("k2_base_body_y", vm.position.y)
-			var base_y := float(vm.get_meta("k2_base_body_y", 0.0))
-			vm.position.y = base_y + float(height["body_y_m"])
+			if vm.handles_body_lift():
+				# Replacement GLB rigs author body and wheels in one model and own the
+				# body-over-wheels split themselves; moving the whole rig node (the
+				# legacy fallback) would drag the wheels into the ground with the body.
+				vm.set_body_lift(float(height["body_y_m"]))
+			else:
+				if not vm.has_meta("k2_base_body_y"):
+					vm.set_meta("k2_base_body_y", vm.position.y)
+				var base_y := float(vm.get_meta("k2_base_body_y", 0.0))
+				vm.position.y = base_y + float(height["body_y_m"])
 
 	var wheel_roots := _collect_wheel_roots(scope)
 	_apply_rim_preset(wheel_roots, vid, int(cfg["rim_index"]))

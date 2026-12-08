@@ -1,0 +1,236 @@
+{
+	"engine_errors": [],
+	"first": {
+		"errors": 0,
+		"mem_mb": 123.504661560059,
+		"nodes": 498,
+		"objects": 3215,
+		"physics_ms": 0.584,
+		"process_ms": 1.378,
+		"speed_kmh": 18.3080085754395,
+		"t": 1
+	},
+	"godot": "4.7.2-stable (official)",
+	"growth": {
+		"mem_mb": 0.177145004272461,
+		"nodes": 0,
+		"objects": 2
+	},
+	"last": {
+		"errors": 0,
+		"mem_mb": 123.681806564331,
+		"nodes": 498,
+		"objects": 3217,
+		"physics_ms": 0.823,
+		"process_ms": 0.762,
+		"speed_kmh": 0.192794246971607,
+		"t": 20
+	},
+	"peak_physics_ms": 1.911,
+	"peak_process_ms": 2.019,
+	"peak_speed_kmh": 49.9732223510742,
+	"samples": [
+		{
+			"errors": 0,
+			"mem_mb": 123.504661560059,
+			"nodes": 498,
+			"objects": 3215,
+			"physics_ms": 0.584,
+			"process_ms": 1.378,
+			"speed_kmh": 18.3080085754395,
+			"t": 1
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.50736618042,
+			"nodes": 498,
+			"objects": 3215,
+			"physics_ms": 0.564,
+			"process_ms": 1.323,
+			"speed_kmh": 35.190743637085,
+			"t": 2
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.639329910278,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.592,
+			"process_ms": 2.019,
+			"speed_kmh": 49.9732223510742,
+			"t": 3
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.642919540405,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.633,
+			"process_ms": 1.042,
+			"speed_kmh": 43.5422241210938,
+			"t": 4
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.653841018677,
+			"nodes": 498,
+			"objects": 3220,
+			"physics_ms": 1.614,
+			"process_ms": 1.198,
+			"speed_kmh": 0.130452185869217,
+			"t": 5
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.655263900757,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.77,
+			"process_ms": 0.827,
+			"speed_kmh": 0.124207815527916,
+			"t": 6
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.658349990845,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.685,
+			"process_ms": 0.565,
+			"speed_kmh": 0.124222849309444,
+			"t": 7
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.659856796265,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.892,
+			"process_ms": 0.886,
+			"speed_kmh": 0.562857860326767,
+			"t": 8
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.661203384399,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.963,
+			"process_ms": 0.886,
+			"speed_kmh": 0.123338377475739,
+			"t": 9
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.667448043823,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.731,
+			"process_ms": 0.574,
+			"speed_kmh": 0.123311997950077,
+			"t": 10
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.668794631958,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.568,
+			"process_ms": 0.584,
+			"speed_kmh": 0.12331065684557,
+			"t": 11
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.670278549194,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 1.911,
+			"process_ms": 0.937,
+			"speed_kmh": 0.487093663215637,
+			"t": 12
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.671899795532,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 1.169,
+			"process_ms": 0.759,
+			"speed_kmh": 0.123407980799675,
+			"t": 13
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.673383712769,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.595,
+			"process_ms": 0.565,
+			"speed_kmh": 0.123382942378521,
+			"t": 14
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.674730300903,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.544,
+			"process_ms": 0.511,
+			"speed_kmh": 0.123384122550488,
+			"t": 15
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.676076889038,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.842,
+			"process_ms": 0.674,
+			"speed_kmh": 0.28533291220665,
+			"t": 16
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.677423477173,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.662,
+			"process_ms": 0.702,
+			"speed_kmh": 0.123472179472446,
+			"t": 17
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.67897605896,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.814,
+			"process_ms": 0.547,
+			"speed_kmh": 0.123445907235146,
+			"t": 18
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.680322647095,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.661,
+			"process_ms": 0.495,
+			"speed_kmh": 0.123446202278137,
+			"t": 19
+		},
+		{
+			"errors": 0,
+			"mem_mb": 123.681806564331,
+			"nodes": 498,
+			"objects": 3217,
+			"physics_ms": 0.823,
+			"process_ms": 0.762,
+			"speed_kmh": 0.192794246971607,
+			"t": 20
+		}
+	],
+	"scenario": "drive",
+	"seconds": 20.0
+}

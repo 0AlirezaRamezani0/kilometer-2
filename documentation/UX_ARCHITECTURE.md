@@ -30,12 +30,8 @@ multi-touch (Android). Prompts switch automatically with the last device used.
 - **Entry/exit:** app start, return from driving or LAN. Exit to driving, LAN, or quit (confirm).
 - **States:** focus/hover/pressed/selected on cards and buttons; disabled CTA after start
   (prevents double scene change); loading caption during the transition.
-- **Input:** ← / → (from the CTA) or LB/RB/Q/E switch cars spatially (RTL: left = next);
-  cards are focusable and selection follows focus; drag rotates the car; Enter/A starts.
-- **Responsive:** hero card on the start side (landscape/square) or a full-width band
-  (portrait); app-bar buttons become icon-only below 980 px; dock becomes CTA-above-grid in
-  portrait; card labels pick the longest format that fits all six; the camera frames the car
-  in the free area with view offsets.
+- **Input:** In the garage, dragging, the mouse wheel, and arrow keys scroll the rail only; tapping or explicitly activating a focused card changes the selected car. Outside the garage, ← / → or LB/RB/Q/E step through showroom cars (RTL: left = next). Dragging the showroom rotates the car; Enter/A activates the focused control.
+- **Responsive:** Android is locked to landscape and the menu always uses its landscape composition; narrow/short landscape canvases compact the app bar, dock, and card captions. The camera frames the car in the free area with view offsets.
 - **Accessibility:** single CTA, ≥ 56 px targets, prompts for the active device, reduced
   motion stops the turntable/tour/sweep, overlays trap focus.
 

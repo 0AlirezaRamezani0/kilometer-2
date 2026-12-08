@@ -5,7 +5,7 @@ description: Production Blender Cycles automotive studio rendering workflow for 
 
 # Blender Automotive Studio Rendering (`Kilometer 2`)
 
-Use this skill whenever rendering or regenerating Kilometer 2 vehicle loading screens (`assets/ui/loading/plate_*.png`), garage hero previews, or desert circuit promotional renders in Blender Cycles.
+Use this skill whenever rendering or regenerating Kilometer 2 vehicle loading screens (`assets/ui/loading/plate_*.png`), garage hero previews, or promotional renders of the current map (the «MAP V3» depot) in Blender Cycles.
 
 ## 1. Mandatory Pre-Render Material & Geometry Audit
 

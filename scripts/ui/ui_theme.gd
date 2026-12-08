@@ -1,16 +1,17 @@
 class_name UiTheme
 extends RefCounted
 
-## Kilometer 2 — "Proving Ground" design system (v0.1-b3).
+## Kilometer 2 — "Proving Ground" design system (v0.1-b3 → V6 0.3.4.23).
 ##
 ## Single source of truth for colour roles, type scale, spacing, shape,
 ## elevation, motion and component styles. The structure follows Material
 ## Design 3 (semantic colour roles with on-colours, a named type scale,
 ## state layers, a shape scale and motion tokens) but the look is the game's
-## own: a night-time motorsport proving ground — graphite surfaces, ice-white
-## type, one vermilion signal colour, and the telemetry convention
-## throttle = green / brake = red / caution = amber.
-## Full specification: documentation/DESIGN_SYSTEM.md.
+## own: a night-time motorsport proving ground — graphite/charcoal surfaces,
+## off-white type, one restrained motorsport-orange identity (vivid signal
+## strokes #FF8A2A + deep orange CTA fill #BC3E0A), and the telemetry
+## convention throttle = green / brake = red / caution = amber.
+## Full V6 specification: 04_DOCUMENTATION/DESIGN_SYSTEM.md.
 ##
 ## Usage rule: screens style nodes through `theme_type_variation` names
 ## defined here (PrimaryButton, TitleLabel, GlassPanel, ...). Per-node
@@ -21,41 +22,54 @@ const FONT_REGULAR_PATH := "res://assets/fonts/Estedad-Regular.ttf"
 const FONT_MEDIUM_PATH := "res://assets/fonts/Estedad-Medium.ttf"
 const FONT_BOLD_PATH := "res://assets/fonts/Estedad-Bold.ttf"
 const FONT_BLACK_PATH := "res://assets/fonts/Estedad-Black.ttf"
+## Descriptive Persian text uses the already bundled OFL family; headings
+## and interactive controls keep the game's established Estedad identity.
+const FONT_BODY_PATH := "res://assets/fonts/Vazirmatn-Medium.ttf"
+## Sahel (OFL 1.1): multi-line explanatory prose, hints and credits.
+const FONT_PROSE_PATH := "res://assets/fonts/Sahel-Regular.ttf"
+const FONT_PROSE_BOLD_PATH := "res://assets/fonts/Sahel-SemiBold.ttf"
+## Shabnam (OFL 1.1): compact status chips, badges, overlines and metadata.
+const FONT_META_PATH := "res://assets/fonts/Shabnam-Medium.ttf"
+const FONT_META_BOLD_PATH := "res://assets/fonts/Shabnam-Bold.ttf"
 ## Latin instrument numerals only (speed, rpm, timer). Never Persian text.
 const FONT_CHANGA_XB_PATH := "res://assets/fonts/Changa-ExtraBold.ttf"
 
 # --- Colour roles (dark scheme). Contrast pairs are verified by
 # tests/test_ui_v3_design_system.gd and documented in DESIGN_SYSTEM.md. ---
-const COLOR_BG := Color("#07090D")
-const COLOR_SURFACE := Color("#0E131A")
-const COLOR_SURFACE_LOW := Color("#121822")
-const COLOR_SURFACE_CONTAINER := Color("#171E29")
-const COLOR_SURFACE_HIGH := Color("#1E2633")
-const COLOR_SURFACE_HIGHEST := Color("#273141")
-const COLOR_SURFACE_BRIGHT := Color("#313D50")
-const COLOR_GLASS := Color(0.090, 0.118, 0.161, 0.88)
-const COLOR_SCRIM := Color(0.012, 0.020, 0.030, 0.72)
-const COLOR_ON_SURFACE := Color("#F1F4F8")
-const COLOR_ON_SURFACE_VARIANT := Color("#AAB5C5")
-const COLOR_ON_SURFACE_DISABLED := Color("#7F8A9B")
-const COLOR_OUTLINE := Color("#5E6B7F")
+const COLOR_BG := Color("#08090C")
+const COLOR_SURFACE := Color("#0E1014")
+const COLOR_SURFACE_LOW := Color("#13161B")
+const COLOR_SURFACE_CONTAINER := Color("#181C22")
+const COLOR_SURFACE_HIGH := Color("#20252D")
+const COLOR_SURFACE_HIGHEST := Color("#2A303A")
+const COLOR_SURFACE_BRIGHT := Color("#353D49")
+const COLOR_GLASS := Color(0.071, 0.086, 0.110, 0.94)
+const COLOR_SCRIM := Color(0.012, 0.016, 0.024, 0.72)
+const COLOR_ON_SURFACE := Color("#F2F3F5")
+const COLOR_ON_SURFACE_VARIANT := Color("#ADB4BF")
+const COLOR_ON_SURFACE_DISABLED := Color("#838B96")
+const COLOR_OUTLINE := Color("#66707D")
 const COLOR_OUTLINE_VARIANT := Color(1.0, 1.0, 1.0, 0.10)
-const COLOR_INVERSE_SURFACE := Color("#EEF2F7")
-const COLOR_ON_INVERSE_SURFACE := Color("#10151C")
+const COLOR_INVERSE_SURFACE := Color("#EEF1F5")
+const COLOR_ON_INVERSE_SURFACE := Color("#111418")
 
-## Vermilion signal: icons/strokes/selection on dark surfaces.
-const COLOR_PRIMARY := Color("#FF5A3C")
-## Filled call-to-action; white label measures 5.2:1.
-const COLOR_PRIMARY_CONTAINER := Color("#D2291A")
-const COLOR_PRIMARY_HOVER := Color("#DB2E1C")
-const COLOR_PRIMARY_PRESSED := Color("#AE1F12")
-const COLOR_ON_PRIMARY := Color.WHITE
-const COLOR_PRIMARY_TINT := Color(1.0, 0.353, 0.235, 0.16)
+## Motorsport signal orange: icons/strokes/selection borders on dark surfaces (7.26:1 on card).
+const COLOR_PRIMARY := Color("#FF8A2A")
+## Filled call-to-action / selected mode fill: deep saturated orange (hue 17.5°, clearly
+## distinct from ERROR rose). Warm off-white ink measures 5.18:1; white inset focus ring 5.48:1;
+## ON_SURFACE also passes 4.94:1 for test_customization_responsive.
+const COLOR_PRIMARY_CONTAINER := Color("#BC3E0A")
+const COLOR_PRIMARY_HOVER := Color("#C2420B")
+const COLOR_PRIMARY_PRESSED := Color("#A53608")
+const COLOR_ON_PRIMARY := Color("#FFF7F2")
+const COLOR_PRIMARY_TINT := Color(1.0, 0.541, 0.165, 0.14)
+## Dark ink when a small solid PRIMARY (#FF8A2A) tag/knob needs text drawn on top of it.
+const COLOR_ON_ACCENT := Color("#140C05")
 
-const COLOR_INFO := Color("#56D8F0")
-const COLOR_SUCCESS := Color("#2EDB91")
-const COLOR_WARNING := Color("#FFB627")
-const COLOR_ERROR := Color("#FF5B6E")
+const COLOR_INFO := Color("#5BC0EB")
+const COLOR_SUCCESS := Color("#34D399")
+const COLOR_WARNING := Color("#FFC247")
+const COLOR_ERROR := Color("#FF5D6C")
 const COLOR_ON_SUCCESS := Color("#062615")
 const COLOR_ON_WARNING := Color("#2A1A00")
 const COLOR_FOCUS := Color.WHITE
@@ -151,6 +165,11 @@ static var _font_regular: Font = null
 static var _font_medium: Font = null
 static var _font_bold: Font = null
 static var _font_black: Font = null
+static var _font_body: Font = null
+static var _font_prose: Font = null
+static var _font_prose_bold: Font = null
+static var _font_meta: Font = null
+static var _font_meta_bold: Font = null
 static var _font_changa_xb: Font = null
 static var _theme: Theme = null
 static var _switch_on_tex: Texture2D = null
@@ -182,6 +201,51 @@ static func font_black() -> Font:
 	if _font_black == null and ResourceLoader.exists(FONT_BLACK_PATH):
 		_font_black = load(FONT_BLACK_PATH) as Font
 	return _font_black
+
+
+## Vazirmatn Medium for body/captions; retain Estedad if the bundled file is
+## unavailable in a custom export. No system-font or network dependency.
+static func font_body() -> Font:
+	if _font_body == null and ResourceLoader.exists(FONT_BODY_PATH):
+		_font_body = load(FONT_BODY_PATH) as Font
+	return _font_body if _font_body != null else font_medium()
+
+
+## Sahel Regular — multi-line explanatory prose, hints and credits.
+static func font_prose() -> Font:
+	if _font_prose == null and ResourceLoader.exists(FONT_PROSE_PATH):
+		_font_prose = load(FONT_PROSE_PATH) as Font
+		if _font_prose != null and _font_prose.fallbacks.is_empty() and font_body() != null:
+			_font_prose.fallbacks = [font_body()]
+	return _font_prose if _font_prose != null else font_body()
+
+
+## Sahel SemiBold — emphasized prose / lead-in lines inside help & lobby copy.
+static func font_prose_bold() -> Font:
+	if _font_prose_bold == null and ResourceLoader.exists(FONT_PROSE_BOLD_PATH):
+		_font_prose_bold = load(FONT_PROSE_BOLD_PATH) as Font
+		if _font_prose_bold != null and _font_prose_bold.fallbacks.is_empty() and font_body() != null:
+			_font_prose_bold.fallbacks = [font_body()]
+	return _font_prose_bold if _font_prose_bold != null else font_prose()
+
+
+## Shabnam Medium — compact chips, badges, overlines and metadata.
+## Vazirmatn fallback covers U+2014 em dash, which Shabnam omits.
+static func font_meta() -> Font:
+	if _font_meta == null and ResourceLoader.exists(FONT_META_PATH):
+		_font_meta = load(FONT_META_PATH) as Font
+		if _font_meta != null and _font_meta.fallbacks.is_empty() and font_body() != null:
+			_font_meta.fallbacks = [font_body()]
+	return _font_meta if _font_meta != null else font_body()
+
+
+## Shabnam Bold — strong status chips («ذخیره شد», «انتخاب‌شده»).
+static func font_meta_bold() -> Font:
+	if _font_meta_bold == null and ResourceLoader.exists(FONT_META_BOLD_PATH):
+		_font_meta_bold = load(FONT_META_BOLD_PATH) as Font
+		if _font_meta_bold != null and _font_meta_bold.fallbacks.is_empty() and font_body() != null:
+			_font_meta_bold.fallbacks = [font_body()]
+	return _font_meta_bold if _font_meta_bold != null else font_meta()
 
 
 ## Changa ExtraBold — Latin display numerals only.
@@ -276,6 +340,12 @@ static func fa_int(n: int) -> String:
 	return fa_digits(str(n))
 
 
+## Wraps a Latin/numeric run (IPv4, unit, model code) in Unicode BiDi isolates
+## (LRI … PDI) so it never reorders inside an RTL Persian paragraph.
+static func isolate_ltr(run: String) -> String:
+	return run if run.is_empty() else ("\u2066" + run + "\u2069")
+
+
 ## Integer with Persian thousands separator «٬».
 static func fa_int_grouped(n: int) -> String:
 	var s := str(absi(n))
@@ -367,15 +437,18 @@ static func with_shadow(sb: StyleBoxFlat, size: int, alpha: float, offset_y: flo
 	return sb
 
 
-## Focus indicator: a 3 px ice-white ring drawn outside the control (XAG 113).
-## It is distinct from hover (lighter surface) and selection (vermilion).
+## A strong keyboard/gamepad focus indicator, entirely INSIDE the control.
+## The old positive expand margin painted outside buttons and was cut into
+## detached white corners by scroll/parent clips. Keep focus distinct from the
+## vermilion selection border, without relying on a neighbour's free space.
 static func focus_ring(radius: int = RADIUS_SM) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.draw_center = false
 	sb.border_color = COLOR_FOCUS
 	sb.set_border_width_all(FOCUS_RING_WIDTH)
-	sb.set_corner_radius_all(radius + FOCUS_RING_WIDTH)
-	sb.set_expand_margin_all(FOCUS_RING_WIDTH + 1)
+	sb.set_corner_radius_all(maxi(2, radius - FOCUS_RING_WIDTH))
+	sb.set_expand_margin_all(-float(FOCUS_RING_WIDTH))
+	sb.set_content_margin_all(0.0)
 	sb.anti_aliasing = true
 	return sb
 
@@ -392,12 +465,18 @@ static func card_style(alpha: float = 1.0) -> StyleBoxFlat:
 	return box(Color(COLOR_SURFACE_CONTAINER, alpha), RADIUS_MD, COLOR_OUTLINE_VARIANT, 1, Vector4(16, 14, 16, 14))
 
 
+## Settings / help row well: groups a Persian title+description with its control
+## without adding a heavy nested card.
+static func row_style() -> StyleBoxFlat:
+	return box(Color(COLOR_SURFACE_LOW, 0.62), RADIUS_SM, COLOR_OUTLINE_VARIANT, 1, Vector4(14, 8, 14, 8))
+
+
 static func sheet_style() -> StyleBoxFlat:
 	return with_shadow(box(Color(COLOR_SURFACE, 0.97), RADIUS_LG, COLOR_OUTLINE_VARIANT, 1, Vector4(24, 20, 24, 20)), 32, 0.55, 12.0)
 
 
 static func dialog_style() -> StyleBoxFlat:
-	return with_shadow(box(COLOR_SURFACE_CONTAINER, RADIUS_XL, Color(1, 1, 1, 0.14), 1, Vector4(28, 24, 28, 24)), 40, 0.6, 16.0)
+	return with_shadow(box(COLOR_SURFACE_CONTAINER, RADIUS_XL, Color(COLOR_OUTLINE, 0.38), 1, Vector4(28, 24, 28, 24)), 40, 0.6, 16.0)
 
 
 static func chip_style_for(tone: Color, filled: bool = false) -> StyleBoxFlat:
@@ -609,6 +688,7 @@ static func _build_theme() -> Theme:
 	var t := Theme.new()
 	var reg := font_regular()
 	var med := font_medium()
+	var body := font_body()
 	var bold := font_bold()
 	var black := font_black()
 	if med != null:
@@ -622,17 +702,22 @@ static func _build_theme() -> Theme:
 	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0))
 	var label_variants := [
 		# name, font, size, colour, line spacing
-		["DisplayLabel", black, TYPE_DISPLAY, COLOR_ON_SURFACE, 0],
-		["HeadlineLabel", black, TYPE_HEADLINE, COLOR_ON_SURFACE, 0],
-		["TitleLabel", bold, TYPE_TITLE, COLOR_ON_SURFACE, 2],
-		["SectionLabel", bold, TYPE_BODY_LG, COLOR_ON_SURFACE, 2],
-		["BodyLargeLabel", med, TYPE_BODY_LG, COLOR_ON_SURFACE, LINE_SPACING_BODY],
-		["BodyLabel", med, TYPE_BODY, COLOR_ON_SURFACE, LINE_SPACING_BODY],
-		["BodyMutedLabel", med, TYPE_BODY, COLOR_ON_SURFACE_VARIANT, LINE_SPACING_BODY],
-		["LabelStrong", bold, TYPE_LABEL, COLOR_ON_SURFACE, 2],
-		["CaptionLabel", med, TYPE_CAPTION, COLOR_ON_SURFACE_VARIANT, 3],
-		["OverlineLabel", bold, TYPE_CAPTION, COLOR_PRIMARY, 2],
-		["ValueLabel", bold, TYPE_LABEL, COLOR_ON_SURFACE, 0],
+		["DisplayLabel", black, TYPE_DISPLAY, COLOR_ON_SURFACE, 2],
+		["HeadlineLabel", black, TYPE_HEADLINE, COLOR_ON_SURFACE, 2],
+		["TitleLabel", bold, TYPE_TITLE, COLOR_ON_SURFACE, 3],
+		["SectionLabel", bold, TYPE_BODY_LG, COLOR_ON_SURFACE, 3],
+		["BodyLargeLabel", body, TYPE_BODY_LG, COLOR_ON_SURFACE, LINE_SPACING_BODY],
+		["BodyLabel", body, TYPE_BODY, COLOR_ON_SURFACE, LINE_SPACING_BODY],
+		["BodyMutedLabel", body, TYPE_BODY, COLOR_ON_SURFACE_VARIANT, LINE_SPACING_BODY],
+		["ProseLabel", font_prose(), TYPE_BODY, COLOR_ON_SURFACE, LINE_SPACING_BODY],
+		["HintLabel", font_prose(), TYPE_CAPTION, COLOR_ON_SURFACE_VARIANT, 5],
+		["ProseStrongLabel", font_prose_bold(), TYPE_BODY, COLOR_ON_SURFACE, LINE_SPACING_BODY],
+		["LabelStrong", bold, TYPE_LABEL, COLOR_ON_SURFACE, 3],
+		["CaptionLabel", body, TYPE_CAPTION, COLOR_ON_SURFACE_VARIANT, 4],
+		["MetaLabel", font_meta(), TYPE_CAPTION, COLOR_ON_SURFACE_VARIANT, 2],
+		["MetaStrongLabel", font_meta_bold(), TYPE_CAPTION, COLOR_ON_SURFACE, 2],
+		["OverlineLabel", font_meta_bold(), TYPE_CAPTION, COLOR_PRIMARY, 2],
+		["ValueLabel", bold, TYPE_LABEL, COLOR_ON_SURFACE, 2],
 	]
 	for v in label_variants:
 		t.set_type_variation(v[0], "Label")
@@ -686,10 +771,10 @@ static func _build_theme() -> Theme:
 	# Danger: destructive confirmations (outlined error, never the CTA fill).
 	t.set_type_variation("DangerButton", "Button")
 	_set_button_family(t, "DangerButton",
-		box(Color(COLOR_ERROR.r, COLOR_ERROR.g, COLOR_ERROR.b, 0.10), RADIUS_SM, COLOR_ERROR, 2, pad),
-		box(Color(COLOR_ERROR.r, COLOR_ERROR.g, COLOR_ERROR.b, 0.22), RADIUS_SM, COLOR_ERROR, 2, pad),
-		box(Color(COLOR_ERROR.r, COLOR_ERROR.g, COLOR_ERROR.b, 0.32), RADIUS_SM, COLOR_ERROR, 2, pad),
-		d, bold, TYPE_LABEL, COLOR_ERROR, Color.WHITE, Color.WHITE, RADIUS_SM)
+		box(Color(COLOR_ERROR.r, COLOR_ERROR.g, COLOR_ERROR.b, 0.10), RADIUS_SM, Color(COLOR_ERROR, 0.60), 1, pad),
+		box(Color(COLOR_ERROR.r, COLOR_ERROR.g, COLOR_ERROR.b, 0.20), RADIUS_SM, COLOR_ERROR, 1, pad),
+		box(Color(COLOR_ERROR.r, COLOR_ERROR.g, COLOR_ERROR.b, 0.30), RADIUS_SM, COLOR_ERROR, 1, pad),
+		d, bold, TYPE_LABEL, COLOR_ERROR, COLOR_ON_SURFACE, COLOR_ON_SURFACE, RADIUS_SM)
 
 	# Icon button: square, used in app bars and sheets.
 	t.set_type_variation("IconButton", "Button")
@@ -742,7 +827,7 @@ static func _build_theme() -> Theme:
 		"DialogPanel": dialog_style(),
 		"HudPanel": box(Color(COLOR_SURFACE, 0.84), RADIUS_SM, COLOR_OUTLINE_VARIANT, 1, Vector4(14, 8, 14, 8)),
 		"ChipPanel": pill_style(),
-		"ToastPanel": with_shadow(box(COLOR_INVERSE_SURFACE, RADIUS_SM, Color(0, 0, 0, 0), 0, Vector4(18, 12, 18, 12)), 18, 0.45, 6.0),
+		"ToastPanel": with_shadow(box(Color(COLOR_SURFACE_HIGHEST, 0.96), RADIUS_MD, Color(COLOR_OUTLINE, 0.55), 1, Vector4(16, 10, 16, 10)), 18, 0.45, 6.0),
 		"ClearPanel": box(Color(0, 0, 0, 0), 0, Color(0, 0, 0, 0), 0, Vector4.ZERO),
 	}
 	for k in panel_variants.keys():
@@ -807,10 +892,11 @@ static func _build_theme() -> Theme:
 
 	# -------------------------------------------------------- scrollbars
 	for cls in ["VScrollBar", "HScrollBar"]:
-		t.set_stylebox("scroll", cls, box(Color(1, 1, 1, 0.05), RADIUS_FULL, Color(0, 0, 0, 0), 0, Vector4(3, 3, 3, 3)))
-		t.set_stylebox("grabber", cls, box(Color(COLOR_ON_SURFACE_VARIANT, 0.55), RADIUS_FULL, Color(0, 0, 0, 0), 0, Vector4(3, 3, 3, 3)))
-		t.set_stylebox("grabber_highlight", cls, box(Color(COLOR_ON_SURFACE_VARIANT, 0.85), RADIUS_FULL, Color(0, 0, 0, 0), 0, Vector4(3, 3, 3, 3)))
-		t.set_stylebox("grabber_pressed", cls, box(COLOR_ON_SURFACE, RADIUS_FULL, Color(0, 0, 0, 0), 0, Vector4(3, 3, 3, 3)))
+		# Quiet 4 px track/grabber: visible when scrolling is needed, never a thick pale bar.
+		t.set_stylebox("scroll", cls, box(Color(1, 1, 1, 0.04), RADIUS_FULL, Color(0, 0, 0, 0), 0, Vector4(2, 2, 2, 2)))
+		t.set_stylebox("grabber", cls, box(Color(COLOR_OUTLINE, 0.90), RADIUS_FULL, Color(0, 0, 0, 0), 0, Vector4(2, 2, 2, 2)))
+		t.set_stylebox("grabber_highlight", cls, box(COLOR_ON_SURFACE_VARIANT, RADIUS_FULL, Color(0, 0, 0, 0), 0, Vector4(2, 2, 2, 2)))
+		t.set_stylebox("grabber_pressed", cls, box(COLOR_ON_SURFACE, RADIUS_FULL, Color(0, 0, 0, 0), 0, Vector4(2, 2, 2, 2)))
 	t.set_stylebox("focus", "ScrollContainer", empty_box())
 	t.set_stylebox("panel", "ScrollContainer", empty_box())
 

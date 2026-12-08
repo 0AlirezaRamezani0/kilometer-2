@@ -34,7 +34,8 @@ func _count_wheel_meshes(scope: Node) -> int:
 	var stack: Array[Node] = [scope]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
-		if n.name.begins_with("WheelMount"):
+		var is_imported_wheel_pivot := n.name.begins_with("Wheel_") and n.name.ends_with("_Pivot")
+		if n.name.begins_with("WheelMount") or is_imported_wheel_pivot:
 			var sub: Array[Node] = [n]
 			while not sub.is_empty():
 				var m: Node = sub.pop_back()

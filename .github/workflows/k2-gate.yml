@@ -1,0 +1,92 @@
+name: K2 gate
+
+# Kilometer 2 — CI gate. Runs the same commands a human/agent runs locally (qa/ci.sh), so CI
+# and a local debug session can never disagree about what "green" means.
+#
+# What it does:
+#   1. downloads the exact engine the project requires (Godot 4.7.2-stable, no display server),
+#   2. verifies version, mirrored skills, static audit and release-tool regressions,
+#   3. runs the strict import and then `qa/doctor.sh` (tolerates documented warnings),
+#   4. runs `qa/ci.sh --gates --import`: all Godot suites with per-suite timeouts, the boot-flow smoke test,
+#      the perf gate vs the committed baseline, a short soak and the one-process LAN probe,
+#   5. uploads `reports/*.json` and the per-suite logs as an artifact.
+#
+# The two-process LAN harness (`qa/lan_debug.sh`) is intentionally NOT part of the default job:
+# GitHub's runners block the UDP patterns it needs on some images. Run it locally before a
+# release, or enable the optional job below (continue-on-error so it reports without blocking).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_BIN: "${{ github.workspace }}/.tools/godot"
+
+jobs:
+  gate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install engine
+        run: |
+          mkdir -p .tools
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip' | sha256sum -c -
+          unzip -q -o /tmp/godot.zip -d .tools
+          mv ".tools/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          "$GODOT_BIN" --version
+
+      - name: Version, skills, static audit and release-tool regressions
+        run: |
+          python3 tools/sync_version.py --check
+          python3 tools/skills_sync.py check
+          python3 tools/audit_project.py --json reports/static_audit.json
+          python3 tests/test_release_tools.py
+
+      - name: Gate (strict import, suites, smoke, perf, soak and LAN selftest)
+        run: bash qa/ci.sh --gates --import
+
+      - name: Doctor
+        run: bash qa/doctor.sh || test $? -eq 1   # exit 1 = warnings only, 2 = blocking
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k2-reports
+          path: |
+            reports/*.json
+          retention-days: 14
+
+  lan-two-process:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install engine
+        run: |
+          mkdir -p .tools
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip' | sha256sum -c -
+          unzip -q -o /tmp/godot.zip -d .tools
+          mv ".tools/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+      - name: Import
+        run: "$GODOT_BIN --headless --path . --import"
+      - name: ENet roundtrip
+        run: bash qa/lan_debug.sh --mode=enet --keep-logs
+      - name: WebSocket roundtrip
+        run: bash qa/lan_debug.sh --mode=ws --keep-logs
+      - name: Actual LAN game — ENet
+        run: bash qa/lan_game_e2e.sh --mode=enet --keep-logs
+      - name: Actual LAN game — WebSocket
+        run: bash qa/lan_game_e2e.sh --mode=ws --keep-logs

@@ -3,7 +3,7 @@ extends CanvasLayer
 
 ## Kilometer 2 — loading screen module, identity v2 (v0.1-b6).
 ##
-## Art direction (v0.4): the studio car renders are back — the loading screen shows the
+## Art direction (v0.3.3): the studio car renders are back — the loading screen shows the
 ## selected vehicle's plate again, lit on brand black — and the only type on screen is the
 ## KILOMETER logotype (no K2 monogram here: the monogram belongs to the launcher icon and the
 ## engine splash, the wordmark carries the loading screen). No Persian titles, no status
@@ -35,7 +35,7 @@ const MIN_SHOW := 3.0
 
 var _root: Control
 var _plate: TextureRect
-var _mark: TextureRect          # retired in v0.4; kept so old references do not break
+var _mark: TextureRect          # retired in v0.3.3; kept so old references do not break
 var _logo: TextureRect
 var _scrim: TextureRect
 var _rule_bg: ColorRect
@@ -63,7 +63,7 @@ func _build() -> void:
 
 	var bg := ColorRect.new()
 	bg.name = "Stage"
-	bg.color = Color("#050608")
+	bg.color = UiTheme.COLOR_BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bg)
@@ -92,13 +92,13 @@ func _build() -> void:
 
 	_rule_bg = ColorRect.new()
 	_rule_bg.name = "ProgressTrack"
-	_rule_bg.color = Color(1, 1, 1, 0.12)
+	_rule_bg.color = Color(UiTheme.COLOR_OUTLINE, 0.45)
 	_rule_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_rule_bg)
 
 	_rule = ColorRect.new()
 	_rule.name = "ProgressRule"
-	_rule.color = Color("#FF4B2E")
+	_rule.color = UiTheme.COLOR_PRIMARY
 	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_rule)
 
@@ -134,9 +134,10 @@ func _layout() -> void:
 
 	# bottom scrim so the progress rule never sits on a bright part of the car
 	var g := Gradient.new()
-	g.set_color(0, Color(0.02, 0.024, 0.031, 0.0))
-	g.set_color(1, Color(0.02, 0.024, 0.031, 0.92))
-	g.add_point(0.62, Color(0.02, 0.024, 0.031, 0.0))
+	g.set_color(0, Color(UiTheme.COLOR_BG, 0.58))
+	g.set_color(1, Color(UiTheme.COLOR_BG, 0.94))
+	g.add_point(0.24, Color(UiTheme.COLOR_BG, 0.0))
+	g.add_point(0.55, Color(UiTheme.COLOR_BG, 0.0))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.width = 16
@@ -180,7 +181,7 @@ func _plate_for(kind: String, vehicle_id: String) -> Texture2D:
 
 ## Show the loading screen. `status` is kept for API compatibility and ignored.
 func present(kind: String, vehicle_id: String = "", _status: String = "") -> void:
-	# v0.4: the studio plate is back, chosen by the caller's vehicle (falls back to the map /
+	# v0.3.3: the studio plate is back, chosen by the caller's vehicle (falls back to the map /
 	# intro plate), with the portrait crop on tall viewports.
 	_plate.texture = _plate_for(kind, vehicle_id)
 	_plate.visible = _plate.texture != null
@@ -192,7 +193,7 @@ func present(kind: String, vehicle_id: String = "", _status: String = "") -> voi
 	_layout()
 	_rule.size.x = 0.0
 	var tw := create_tween()
-	tw.tween_property(_root, "modulate:a", 1.0, FADE_IN)
+	tw.tween_property(_root, "modulate:a", 1.0, UiTheme.fade_sec(FADE_IN * 1000.0))
 
 
 ## Immediate presentation for the dedicated LoadingScene (visible at full opacity on frame 0).
@@ -212,7 +213,7 @@ func present_immediate(kind: String, vehicle_id: String = "") -> void:
 ## Progress is geometry only: the rule grows, nothing is written.
 func set_progress(value: float, instant: bool = false) -> void:
 	_target = clampf(value, 0.0, 1.0)
-	if instant:
+	if instant or SettingsManager.reduce_motion:
 		_set_value(_target)
 	elif not _dismissing:
 		var tw := create_tween()
@@ -235,7 +236,7 @@ func dismiss() -> void:
 	var tw := create_tween()
 	if wait > 0.0:
 		tw.tween_interval(wait)
-	tw.tween_property(_root, "modulate:a", 0.0, FADE_OUT)
+	tw.tween_property(_root, "modulate:a", 0.0, UiTheme.fade_sec(FADE_OUT * 1000.0))
 	tw.tween_callback(func() -> void:
 		visible = false
 		finished_loading.emit())

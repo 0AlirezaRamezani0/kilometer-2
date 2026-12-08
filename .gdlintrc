@@ -1,0 +1,14 @@
+# Kilometer 2 — gdtoolkit lint configuration (gdlint).
+#
+# The project writes long, self-documenting statements (evidence tables, Persian RTL
+# strings, one-line material recipes), so the upstream 100-column default is noise here:
+# 99% of the tree is already under 128 columns. Everything else stays at the strict
+# upstream default — unused arguments, shadowed variables and duplicated loads are real.
+#
+#   gdlint $(find . -name '*.gd' -not -path './.godot/*' -not -path './.agents/*' \
+#                     -not -path './.claude/*')      # respects this file from the repo root
+max-line-length: 128
+# Files like scripts/ui/main_menu.gd (2.3k lines) are intentionally single-owner screens;
+# splitting them is a refactor decision, not a lint failure.
+disable:
+  - max-file-lines

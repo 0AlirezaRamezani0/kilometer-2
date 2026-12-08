@@ -46,6 +46,11 @@ enum GearState {
 @export_range(0.20, 0.50, 0.001) var wheel_radius_m: float = 0.3032
 @export_range(0.05, 0.30, 0.005) var suspension_rest_length_m: float = 0.12
 @export_range(0.05, 0.35, 0.005) var suspension_travel_m: float = 0.16
+## How far the visual tyre may hang below / rise above its rest centre before it would
+## leave the wheel arch. These were two magic numbers (0.0932 / 0.0868) tuned on the
+## Saipa rig and then applied to every car; they are per-car configuration now.
+@export_range(0.0, 0.25, 0.001) var visual_wheel_drop_m: float = 0.0932
+@export_range(0.0, 0.25, 0.001) var visual_wheel_rise_m: float = 0.0868
 @export_range(20.0, 120.0, 1.0) var suspension_stiffness: float = 58.0
 @export_range(2000.0, 30000.0, 250.0) var suspension_max_force_n: float = 12000.0
 @export_range(0.5, 10.0, 0.1) var damping_compression: float = 2.8
@@ -102,16 +107,30 @@ var _wheel_spin_rad: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0
 @onready var wheel_rl: VehicleWheel3D = $WheelRL
 @onready var wheel_rr: VehicleWheel3D = $WheelRR
 
-@onready var vis_wheel_fl: Node3D = $VisualWheels/VisWheelFL
-@onready var vis_wheel_fr: Node3D = $VisualWheels/VisWheelFR
-@onready var vis_wheel_rl: Node3D = $VisualWheels/VisWheelRL
-@onready var vis_wheel_rr: Node3D = $VisualWheels/VisWheelRR
-@onready var visual_model: SaipaVisualModel = get_node_or_null("SaipaPrideVisual") as SaipaVisualModel
+## Visual wheel pivots, FL/FR/RL/RR. Which nodes they are is the RIG's business:
+## `VehicleVisualModel.wheel_pivots()` returns them for rigs that author wheels inside
+## their body scene, and the carpack layout falls back to `VisualWheels/VisWheel<slot>`
+## on the vehicle root. Both are resolved in `_ready()`; nothing below branches on layout.
+var vis_wheel_fl: Node3D = null
+var vis_wheel_fr: Node3D = null
+var vis_wheel_rl: Node3D = null
+var vis_wheel_rr: Node3D = null
+## Generated state, not a scene flag: true when the pivots came from the rig itself.
+## Kept public because the QA suites and the rig audit report on it.
+var wheels_in_visual_rig: bool = false
+@onready var visual_model: VehicleVisualModel = _find_visual_rig()
 
 
 var _wheel_mesh_instances: Array[MeshInstance3D] = []
 var _phys_wheels: Array[VehicleWheel3D] = []
 var _vis_wheels: Array[Node3D] = []
+## K2 wheel-rest fix: authored rest basis of each visual pivot (local to its parent)
+## plus the constant parent-to-body basis conversion, captured once before the first
+## pose. Imported GLB rigs sit under a 180° axis-correction pivot; the old basis write
+## dropped the authored rest orientation and left every wheel flipped inside-out
+## (rims faced the camera from the inner side, tires ran mirrored).
+var _wheel_rest_basis: Array[Basis] = []
+var _wheel_frame_conv: Array[Basis] = []
 var _contact_shadow: MeshInstance3D = null
 var _contact_shadow_mat: StandardMaterial3D = null
 static var _contact_shadow_tex: ImageTexture = null
@@ -125,16 +144,73 @@ func _ready() -> void:
 	_phys_wheels = [wheel_fl, wheel_fr, wheel_rl, wheel_rr]
 	_vis_wheels = [vis_wheel_fl, vis_wheel_fr, vis_wheel_rl, vis_wheel_rr]
 	if visual_model == null:
-		for ch in get_children():
-			if ch is SaipaVisualModel:
-				visual_model = ch as SaipaVisualModel
-				break
+		visual_model = _find_visual_rig()
 	if visual_model != null:
 		visual_model.enable_runtime_static_batching()
+	_resolve_visual_wheel_pivots()
 	_share_wheel_materials()
 	_setup_contact_shadow()
 	apply_tuning_parameters()
 	_sync_visual_wheels(0.0)
+
+
+## The car's visual rig, whatever its concrete class or node name.
+func _find_visual_rig() -> VehicleVisualModel:
+	for ch in get_children():
+		if ch is VehicleVisualModel:
+			return ch as VehicleVisualModel
+	return null
+
+
+## Asks the rig for its own wheel pivots first, then falls back to the carpack layout
+## (`VisualWheels/VisWheel<slot>` on the vehicle root). A car with no pivot at all is a
+## scene bug, but a missing pivot must not take the whole game down: the error is
+## reported and the car renders with static wheels.
+func _resolve_visual_wheel_pivots() -> void:
+	var found: Array[Node3D] = []
+	if visual_model != null:
+		found = visual_model.wheel_pivots()
+		wheels_in_visual_rig = found.size() == 4
+	if found.size() != 4:
+		wheels_in_visual_rig = false
+		found = [
+			get_node_or_null("VisualWheels/VisWheelFL") as Node3D,
+			get_node_or_null("VisualWheels/VisWheelFR") as Node3D,
+			get_node_or_null("VisualWheels/VisWheelRL") as Node3D,
+			get_node_or_null("VisualWheels/VisWheelRR") as Node3D,
+		]
+	if found[0] == null or found[1] == null or found[2] == null or found[3] == null:
+		push_error("%s: visual wheel pivots unresolved (rig provided %d, VisualWheels/%s) — wheels will not animate"
+			% [vehicle_id, visual_model.wheel_pivots().size() if visual_model != null else 0,
+			"VisWheel<slot>"])
+		return
+	vis_wheel_fl = found[0]
+	vis_wheel_fr = found[1]
+	vis_wheel_rl = found[2]
+	vis_wheel_rr = found[3]
+	_vis_wheels = found
+	_capture_wheel_rest_frames()
+
+
+## Snapshots each visual pivot's authored rest basis and its parent's constant
+## body-space conversion, before the first pose overwrites anything. Both are rigid
+## under the car, so one capture stays valid for the whole session; re-running the
+## resolve never re-captures (the pivots may already be posed by then).
+func _capture_wheel_rest_frames() -> void:
+	if not _wheel_rest_basis.is_empty():
+		return
+	_wheel_rest_basis.resize(_vis_wheels.size())
+	_wheel_frame_conv.resize(_vis_wheels.size())
+	for i in range(_vis_wheels.size()):
+		var vw: Node3D = _vis_wheels[i]
+		if vw == null:
+			continue
+		var parent := vw.get_parent() as Node3D
+		_wheel_rest_basis[i] = vw.transform.basis
+		if parent != null and is_inside_tree():
+			_wheel_frame_conv[i] = global_transform.basis.inverse() * parent.global_transform.basis
+		else:
+			_wheel_frame_conv[i] = Basis()
 
 
 static func _get_contact_shadow_texture() -> ImageTexture:
@@ -160,7 +236,11 @@ func _setup_contact_shadow() -> void:
 	if _contact_shadow != null:
 		return
 	var quad := QuadMesh.new()
-	quad.size = Vector2(2.60, 5.05)
+	# Size from the scene's collision hull so long-bodied cars do not out-run
+	# their shadow; clamp the result to sane mobile bounds.
+	quad.size = Vector2(
+		clampf(_contact_shadow_footprint().x * 1.16, 2.20, 3.20),
+		clampf(_contact_shadow_footprint().y * 1.10, 4.80, 6.20))
 	quad.orientation = PlaneMesh.FACE_Y
 	var mat := StandardMaterial3D.new()
 	mat.resource_name = "VehicleContactShadow"
@@ -179,6 +259,21 @@ func _setup_contact_shadow() -> void:
 	add_child(mi)
 	_contact_shadow = mi
 	_contact_shadow_mat = mat
+
+
+## Largest XZ footprint of any box in the compound collision hull (metres).
+func _contact_shadow_footprint() -> Vector2:
+	var widest := Vector2(2.24, 4.72)
+	for ch in get_children():
+		if not (ch is CollisionShape3D):
+			continue
+		var box := (ch as CollisionShape3D).shape as BoxShape3D
+		if box == null:
+			continue
+		var xf := (ch as CollisionShape3D).transform
+		widest.x = maxf(widest.x, box.size.x * absf(xf.basis.x.x) + box.size.z * absf(xf.basis.z.x))
+		widest.y = maxf(widest.y, box.size.z * absf(xf.basis.z.z) + box.size.x * absf(xf.basis.x.z))
+	return widest
 
 
 func _share_wheel_materials() -> void:
@@ -466,42 +561,68 @@ func _sync_visual_wheels(delta: float) -> void:
 	var phys_wheels := get_physics_wheels()
 	if _vis_wheels.is_empty():
 		_vis_wheels = [vis_wheel_fl, vis_wheel_fr, vis_wheel_rl, vis_wheel_rr]
-	var min_wy := wheel_radius_m - 0.0932
-	var max_wy := wheel_radius_m + 0.0868
+	var min_wy := wheel_radius_m - visual_wheel_drop_m
+	var max_wy := wheel_radius_m + visual_wheel_rise_m
 
 	for i in range(4):
 		var pw: VehicleWheel3D = phys_wheels[i]
 		var vw: Node3D = _vis_wheels[i]
 		if pw == null or vw == null:
 			continue
-		var is_left := (i == 0 or i == 2)
 		var is_front := (i < 2)
 
-		# Position: follow exact contact point + normal*radius when grounded, else VehicleWheel3D center
+		# Position: follow the exact contact point + normal*radius when grounded, else
+		# the VehicleWheel3D centre. The result is a BODY-space hub centre.
 		var wheel_local_pos := pw.position
 		if pw.is_in_contact():
 			var world_center := pw.get_contact_point() + global_transform.basis.y.normalized() * wheel_radius_m
 			wheel_local_pos = to_local(world_center)
-			# Keep lateral X and longitudinal Z locked to hub axis so tire never drifts sideways
+			# Keep lateral X and longitudinal Z locked to the hub axis so the tyre never
+			# drifts sideways.
 			wheel_local_pos.x = pw.position.x
 			wheel_local_pos.z = pw.position.z
 			wheel_local_pos.y = clampf(wheel_local_pos.y, min_wy, max_wy)
 		else:
 			wheel_local_pos.y = clampf(pw.position.y, min_wy, max_wy)
-		vw.position = wheel_local_pos
 
-		# Spin integration from wheel RPM (+Z forward -> positive rotation around +X rolls top toward +Z)
+		# Spin integration from wheel RPM (+Z forward -> positive rotation about +X rolls
+		# the top of the wheel toward +Z).
 		if delta > 0.0:
 			var omega_rad_s := (pw.get_rpm() * TAU) / 60.0
 			_wheel_spin_rad[i] = wrapf(_wheel_spin_rad[i] + omega_rad_s * delta, -TAU, TAU)
 
 		var steer_yaw := smoothed_steer_rad if is_front else 0.0
-		var side_flip := PI if is_left else 0.0
-		# Right-handed basis (det = +1): Steer around Y -> Spin around X -> Flip 180 deg around Y for left wheels
-		var b_steer := Basis(Vector3.UP, steer_yaw)
-		var b_spin := Basis(Vector3.RIGHT, _wheel_spin_rad[i])
-		var b_side := Basis(Vector3.UP, side_flip)
-		vw.transform.basis = b_steer * b_spin * b_side
+		pose_visual_wheel(i, wheel_local_pos, steer_yaw, _wheel_spin_rad[i])
+
+
+## Poses one visual wheel from a BODY-space hub centre. This is the only place that
+## knows how a pivot is oriented or where it lives in its parent, so local physics and
+## LAN replicas pose every rig consistently; wheel orientation is resolved by the rig API.
+func pose_visual_wheel(slot: int, body_center: Vector3, steer_rad: float, spin_rad: float) -> void:
+	if slot < 0 or slot >= _vis_wheels.size():
+		return
+	var vw: Node3D = _vis_wheels[slot]
+	if vw == null:
+		return
+	var parent := vw.get_parent() as Node3D
+	if parent != null:
+		vw.position = parent.global_transform.affine_inverse() * (global_transform * body_center)
+	var mirror_left: bool = visual_model != null and visual_model.wheel_mirror_left()
+	var is_left := (slot == 0 or slot == 2)
+	var b_steer := Basis(Vector3.UP, steer_rad)
+	var b_spin := Basis(Vector3.RIGHT, spin_rad)
+	var b_side := Basis(Vector3.UP, PI if (is_left and mirror_left) else 0.0)
+	# K2 wheel-rest fix: rig pivots may be nested under a 180-degree axis-correction
+	# parent AND authored with their own rest orientation. Build the steer/spin/side
+	# rotation in body space, conjugate it through the (constant, captured) parent
+	# conversion so the *physical* rotation applied over the authored rest is exactly
+	# b_steer * b_spin * b_side in body space, then keep the rest basis. Carpack rigs
+	# (parent = vehicle root, rest = identity) reduce to the previous math unchanged;
+	# imported GLB rigs (parent = 180° pivot, rest = identity) no longer get the extra
+	# 180° flip that showed every wheel's inner face.
+	var conv := _wheel_frame_conv[slot] if slot < _wheel_frame_conv.size() else Basis()
+	var rest := _wheel_rest_basis[slot] if slot < _wheel_rest_basis.size() else Basis()
+	vw.transform.basis = conv.inverse() * (b_steer * b_spin * b_side) * conv * rest
 
 
 ## K2-FIX-004: real engine RPM model. RPM is locked to wheel speed
@@ -542,7 +663,7 @@ func _sync_cockpit_visuals() -> void:
 		return
 	var max_rad := deg_to_rad(max_steer_angle_low_speed_deg)
 	var steer_norm := clampf(-smoothed_steer_rad / maxf(max_rad, 0.01), -1.0, 1.0)
-	visual_model.update_cockpit_Telemetry(steer_norm, current_speed_kmh, engine_rpm_norm, _braking_lights_on)
+	visual_model.update_cockpit_telemetry(steer_norm, current_speed_kmh, engine_rpm_norm, _braking_lights_on)
 
 
 func _check_rollover_safety(delta: float) -> void:

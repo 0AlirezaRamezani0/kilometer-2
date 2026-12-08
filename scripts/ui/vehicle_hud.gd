@@ -36,7 +36,9 @@ enum SteerUiMode {
 
 var vehicle: SaipaVehicleController = null
 var camera_rig: VehicleCameraRig = null
-var track_ref: DesertCircuit = null
+## The map the car is driving on. Kept under the old name so every bind path (main scene, LAN)
+## keeps working; the contract it must satisfy is only `set_shadow_quality(tier)`.
+var track_ref: DepotMap = null
 var main_ref: Node = null
 
 var graphics_quality_tier: int = 1
@@ -71,9 +73,9 @@ var grip_label: Label
 var perf_label: Label
 var vehicle_label: Label
 var timer_label: Label
-## v0.2-b1 circle-time chip: the desert circuit's live lap clock (current · best).
+## The retired circuit's lap clock. v0.3.3 removed the racing mode (and with it the chip); the
+## field stays as a null pointer so legacy references compile out to nothing.
 var lap_label: Label
-var _lap_chip: PanelContainer = null
 var ghost_delta_label: Label
 var damage_label: Label
 var reset_button: Button
@@ -105,6 +107,9 @@ var _tray_open: bool = false
 var _sheet: PanelContainer = null
 var _sheet_layer: Control = null
 var _sheet_open: bool = false
+var _sheet_vbox: VBoxContainer = null
+var _sheet_scroll: ScrollContainer = null
+var _sheet_body: VBoxContainer = null
 var _quick_gfx_opt: SettingsPanel.Segmented = null
 var _quick_dist_slider: HSlider = null
 var _quick_dist_value: Label = null
@@ -232,42 +237,12 @@ func _chip(tone: Color, icon: String, text: String, chip_name: String) -> Array:
 	return [chip, l]
 
 
-## Live lap clock. Reads the circuit's state once per frame (no signal plumbing needed) and
-## shows the running lap; the best lap joins it once the first lap is banked.
+## v0.3.3: the map is the depot and there is no timed lap any more, so there is no lap clock to
+## update. The method survives because the HUD's per-frame tick still calls it and because the
+## LAN/main bind paths must not care which map they were handed.
 func _update_lap_chip() -> void:
-	if lap_label == null or _lap_chip == null:
-		return
-	if track_ref == null:
-		_lap_chip.visible = false
-		return
-	var st: Dictionary = track_ref.get_lap_state()
-	var running := bool(st.get("running", false))
-	var countdown := int(st.get("countdown", 0))
-	_lap_chip.visible = running or countdown > 0
-	if not _lap_chip.visible:
-		return
-	if countdown > 0:
-		# start lights: show the count, then the clock takes over
-		lap_label.text = str(countdown)
-		lap_label.add_theme_color_override("font_color", UiTheme.COLOR_WARNING)
-		return
-	# LRM marks keep the two times in the order we compose them: the surrounding HUD runs
-	# right-to-left, and without them the bidi algorithm swaps current and best on screen.
-	var cur := "\u200E" + _fmt_lap(float(st.get("lap_time", 0.0)))
-	var best := float(st.get("best_lap", -1.0))
-	if best > 0.0:
-		cur += "\u200E  ·  \u200E" + _fmt_lap(best)
-	lap_label.text = cur
-	# tone: vermilion when the last completed lap was a new personal best, amber off-track,
-	# red wrong-way, otherwise neutral. The circuit owns the facts; the HUD only colours them.
-	if bool(st.get("wrong_way", false)):
-		lap_label.add_theme_color_override("font_color", UiTheme.COLOR_ERROR)
-	elif bool(st.get("off_track", false)):
-		lap_label.add_theme_color_override("font_color", UiTheme.COLOR_WARNING)
-	elif bool(st.get("last_was_best", false)):
-		lap_label.add_theme_color_override("font_color", UiTheme.COLOR_PRIMARY)
-	else:
-		lap_label.add_theme_color_override("font_color", UiTheme.COLOR_ON_SURFACE)
+	if lap_label != null:
+		lap_label.visible = false
 
 
 ## m:ss٫cc with a Persian decimal separator, matching the instrument style.
@@ -333,15 +308,8 @@ func _build_top_bar() -> void:
 	timer_label.add_theme_font_size_override("font_size", 18)
 	timer_chip.add_child(timer_label)
 	status.add_child(timer_chip)
-	# v0.2-b1: lap clock for the desert circuit. Latin digits, same instrument treatment as
-	# the speedometer; hidden until the circuit reports a running lap.
-	var lap := _chip(UiTheme.COLOR_ON_SURFACE_VARIANT, "", "لاپ 00:00٫00", "LapTimeChip")
-	lap_label = lap[1]
-	lap_label.name = "LapTimeLabel"
-	lap_label.layout_direction = Control.LAYOUT_DIRECTION_LTR
-	lap[0].visible = false
-	status.add_child(lap[0])
-	_lap_chip = lap[0]
+	# v0.3.3: the lap chip is gone with the circuit mode — the depot map is free driving, and a
+	# clock with no lap would be a dead instrument on the status bar.
 	var g := _chip(UiTheme.COLOR_WARNING, "alert", "سطح لغزنده", "GripChip")
 	_grip_chip = g[0]
 	grip_label = g[1]
@@ -620,6 +588,21 @@ func _apply_responsive_control_sizes(canvas_hint: Vector2 = Vector2.ZERO) -> voi
 		_sheet.offset_right = -UiTheme.SAFE_INSET - ins.z
 		_sheet.offset_left = -minf(420.0, cv.x - 2.0 * UiTheme.SAFE_INSET) - UiTheme.SAFE_INSET - ins.z
 		_sheet.offset_top = 10.0 + UiTheme.TOUCH_MIN + 10.0 + ins.y
+		_fit_sheet_height()
+
+
+## Hug quick-settings content on tall screens while still scrolling on short
+## landscape phones (baseline stretched a half-empty panel to full height).
+func _fit_sheet_height() -> void:
+	if _sheet == null or _sheet_scroll == null or _sheet_body == null or _sheet_vbox == null:
+		return
+	var cv := get_viewport().get_visible_rect().size
+	var avail_h := maxf(140.0, cv.y - _sheet.offset_top - UiTheme.SAFE_INSET)
+	var sb := _sheet.get_theme_stylebox("panel")
+	var pad_h := sb.get_minimum_size().y if sb != null else 40.0
+	var hdr_h := UiTheme.TOUCH_MIN + float(_sheet_vbox.get_theme_constant("separation"))
+	var max_scroll := maxf(96.0, avail_h - pad_h - hdr_h)
+	_sheet_scroll.custom_minimum_size.y = minf(_sheet_body.get_combined_minimum_size().y, max_scroll)
 
 
 func _make_pad(text: String, sub: String, accent: Color, radius: int, kind: String = "") -> TouchPedalButton:
@@ -698,7 +681,7 @@ func _build_tray() -> void:
 	reset_button = _tool_tile(grid, "بازنشانی خودرو", "reset", "ResetButton", _on_reset_pressed)
 	_tool_tile(grid, "حالت عکس", "camera", "PhotoModeButton", enter_photo_mode)
 	_tool_tile(grid, "بازپخش ۱۵ ثانیه", "replay", "ReplayButton", _on_replay_pressed)
-	_tool_tile(grid, "شبح بهترین دور", "ghost", "GhostButton", _on_ghost_pressed)
+	_tool_tile(grid, "شبح بهترین ۱۵ ثانیه", "ghost", "GhostButton", _on_ghost_pressed)
 	_tool_tile(grid, "تنظیم سریع", "tune", "QuickSettingsButton", func() -> void: _open_sheet())
 
 
@@ -769,26 +752,29 @@ func _build_sheet() -> void:
 	_sheet.anchor_left = 1.0
 	_sheet.anchor_right = 1.0
 	_sheet.anchor_top = 0.0
-	_sheet.anchor_bottom = 1.0
+	_sheet.anchor_bottom = 0.0
+	_sheet.grow_vertical = Control.GROW_DIRECTION_END
 	_sheet.offset_left = -420.0 - UiTheme.SAFE_INSET
 	_sheet.offset_right = -UiTheme.SAFE_INSET
 	_sheet.offset_top = 10.0 + UiTheme.TOUCH_MIN + 10.0
-	_sheet.offset_bottom = -UiTheme.SAFE_INSET
+	_sheet.offset_bottom = 0.0
 	_sheet_layer.add_child(_sheet)
 	var v := VBoxContainer.new()
+	_sheet_vbox = v
 	v.layout_direction = Control.LAYOUT_DIRECTION_RTL
-	v.add_theme_constant_override("separation", UiTheme.SPACE_4)
+	v.add_theme_constant_override("separation", UiTheme.SPACE_3)
 	_sheet.add_child(v)
 	_sheet_header(v, "تنظیم سریع", "QuickSettingsCloseButton", _close_sheet)
 	var scroll := ScrollContainer.new()
+	_sheet_scroll = scroll
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.follow_focus = true
 	v.add_child(scroll)
 	var body := VBoxContainer.new()
+	_sheet_body = body
 	body.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", UiTheme.SPACE_4)
+	body.add_theme_constant_override("separation", UiTheme.SPACE_3)
 	scroll.add_child(body)
 	body.add_child(UiTheme.label("کیفیت گرافیک", "LabelStrong"))
 	_quick_gfx_opt = SettingsPanel.Segmented.new()
@@ -826,6 +812,14 @@ func _build_sheet() -> void:
 
 
 func _quick_slider(parent: VBoxContainer, title: String, slider_name: String, min_v: float, max_v: float, step: float) -> Array:
+	var card := PanelContainer.new()
+	card.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	card.add_theme_stylebox_override("panel", UiTheme.row_style())
+	parent.add_child(card)
+	var col := VBoxContainer.new()
+	col.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	col.add_theme_constant_override("separation", UiTheme.SPACE_1)
+	card.add_child(col)
 	var row := HBoxContainer.new()
 	row.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	row.add_theme_constant_override("separation", UiTheme.SPACE_3)
@@ -834,7 +828,7 @@ func _quick_slider(parent: VBoxContainer, title: String, slider_name: String, mi
 	row.add_child(t)
 	var val := UiTheme.label("", "ValueLabel")
 	row.add_child(val)
-	parent.add_child(row)
+	col.add_child(row)
 	var s := HSlider.new()
 	s.name = slider_name
 	s.min_value = min_v
@@ -844,7 +838,7 @@ func _quick_slider(parent: VBoxContainer, title: String, slider_name: String, mi
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.focus_mode = Control.FOCUS_ALL
 	s.accessibility_name = title
-	parent.add_child(s)
+	col.add_child(s)
 	return [s, val]
 
 
@@ -887,6 +881,7 @@ func _open_sheet() -> void:
 	_close_tray()
 	_sync_quick_settings_ui()
 	_sheet_open = true
+	_fit_sheet_height()
 	_modals.push(_sheet_layer, _quick_gfx_opt.get_button(clampi(SettingsManager.graphics_tier, 0, 2)), _close_sheet)
 	var d := UiTheme.motion_sec(UiTheme.MOTION_MEDIUM_MS)
 	if d > 0.0:
@@ -933,7 +928,7 @@ func _build_pause_overlay() -> void:
 	_pause_layer = _overlay("PauseLayer", 0.0)
 	var dim := _pause_layer.get_node("Scrim") as ColorRect
 	dim.name = "PauseDim"
-	dim.color = Color(0.012, 0.02, 0.03, 0.58)
+	dim.color = UiTheme.COLOR_SCRIM
 
 	pause_overlay = PanelContainer.new()
 	pause_overlay.name = "PauseOverlay"
@@ -979,7 +974,7 @@ func _build_pause_overlay() -> void:
 	list.name = "PauseActions"
 	list.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	_pause_main_box.add_child(list)
-	_pause_item(list, "بازنشانی خودرو روی پیست", "reset", "PauseResetButton", _on_pause_reset_pressed)
+	_pause_item(list, "بازنشانی خودرو در محوطه", "reset", "PauseResetButton", _on_pause_reset_pressed)
 	_pause_item(list, "شروع دوبارهٔ جلسه", "restart", "PauseRestartButton", func() -> void: _ask_confirmation("restart"))
 	_pause_item(list, "تنظیمات", "settings", "PauseSettingsButton", _on_pause_settings_pressed)
 
@@ -1017,6 +1012,8 @@ func _build_pause_overlay() -> void:
 
 func _pause_item(parent: Control, text: String, icon: String, btn_name: String, action: Callable, variant: String = "secondary") -> Button:
 	var b := UiTheme.make_button(text, btn_name, false, Vector2(0, UiTheme.TOUCH_MIN), variant, icon)
+	if variant == "secondary":
+		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.COLOR_SURFACE_CONTAINER, UiTheme.RADIUS_SM, UiTheme.COLOR_OUTLINE_VARIANT, 1, Vector4(16, 8, 16, 8)))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(action)
@@ -1067,7 +1064,7 @@ func _build_toast() -> void:
 	_toast.theme_type_variation = "ToastPanel"
 	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_toast.offset_top = 10.0 + UiTheme.TOUCH_MIN + 14.0
+	_toast.offset_top = 10.0 + UiTheme.TOUCH_MIN + 18.0
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast.modulate.a = 0.0
 	_toast.visible = false
@@ -1077,11 +1074,11 @@ func _build_toast() -> void:
 	row.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast.add_child(row)
-	_toast_icon = UiIcon.make("info", 20, UiTheme.COLOR_ON_INVERSE_SURFACE)
+	_toast_icon = UiIcon.make("info", 20, UiTheme.COLOR_PRIMARY)
 	row.add_child(_toast_icon)
 	_toast_label = UiTheme.label("", "LabelStrong")
 	_toast_label.name = "ToastLabel"
-	_toast_label.add_theme_color_override("font_color", UiTheme.COLOR_ON_INVERSE_SURFACE)
+	_toast_label.add_theme_color_override("font_color", UiTheme.COLOR_ON_SURFACE)
 	row.add_child(_toast_label)
 
 	_photo_hint = PanelContainer.new()
@@ -1133,7 +1130,7 @@ func _build_gamepad_hint() -> void:
 # =========================================================================
 # Binding / state
 # =========================================================================
-func bind_systems(target_vehicle: SaipaVehicleController, target_cam: VehicleCameraRig, target_track: DesertCircuit = null, _target_main: Node = null) -> void:
+func bind_systems(target_vehicle: SaipaVehicleController, target_cam: VehicleCameraRig, target_track: DepotMap = null, _target_main: Node = null) -> void:
 	vehicle = target_vehicle
 	camera_rig = target_cam
 	track_ref = target_track
@@ -1290,24 +1287,27 @@ func _on_vehicle_impact(strength: float) -> void:
 		damage_label.text = "آسیب " + UiTheme.fa_digits("%d" % int(round(damage_percent))) + "٪"
 	if _damage_chip != null:
 		_damage_chip.visible = damage_percent > 0.0
-	if camera_rig != null:
+	if camera_rig != null and not SettingsManager.reduce_motion:
 		camera_rig.add_shake(clampf(strength / 6.0, 0.15, 1.0))
 	if SettingsManager.joy_vibration > 0.01:
 		var vib_scale := clampf(strength / 8.0, 0.2, 1.0) * SettingsManager.joy_vibration
 		for dev in Input.get_connected_joypads():
 			Input.start_joy_vibration(dev, vib_scale * 0.65, vib_scale, 0.24)
 	if _vignette != null:
-		_vignette.color = Color(UiTheme.COLOR_ERROR, 0.0 if SettingsManager.reduce_motion else 0.28)
-		var tw := create_tween()
-		tw.tween_property(_vignette, "color", Color(UiTheme.COLOR_ERROR, 0.0), 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		if SettingsManager.reduce_motion:
+			_vignette.color = Color(UiTheme.COLOR_ERROR, 0.0)
+		else:
+			_vignette.color = Color(UiTheme.COLOR_ERROR, 0.18)
+			var tw := create_tween()
+			tw.tween_property(_vignette, "color", Color(UiTheme.COLOR_ERROR, 0.0), 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if _impact_chip != null:
 		_impact_chip.modulate.a = 1.0
 		var tw2 := create_tween()
 		tw2.tween_interval(0.35)
-		tw2.tween_property(_impact_chip, "modulate:a", 0.0, 0.5)
+		tw2.tween_property(_impact_chip, "modulate:a", 0.0, 0.08 if SettingsManager.reduce_motion else 0.5)
 
 
-## Snackbar on the inverse surface (readable over any sky/track — audit
+## Snackbar on the elevated dark surface (readable over any sky/track — audit
 ## A-18). Stays visible in photo mode (lives on OverlayRoot).
 func show_toast(text: String, icon: String = "info") -> void:
 	if _toast_label == null:
@@ -1315,6 +1315,8 @@ func show_toast(text: String, icon: String = "info") -> void:
 	_toast_label.text = text
 	if _toast_icon != null:
 		_toast_icon.kind = icon if UiIcon.has_icon(icon) else "info"
+		_toast_icon.color = UiTheme.COLOR_ERROR if icon == "alert" else (UiTheme.COLOR_SUCCESS if icon == "check" else UiTheme.COLOR_PRIMARY)
+		_toast_icon.queue_redraw()
 	# Wrap only when the text is wider than 60 % of the canvas, and then at
 	# an explicit width: an autowrapping Label inside an HBox reports a ~1
 	# glyph minimum width and stacks one letter per line.
@@ -1431,9 +1433,9 @@ func _save_photo() -> void:
 	var path := "%s/km2_photo_%s.png" % [dir_path, stamp]
 	var err := img.save_png(ProjectSettings.globalize_path(path))
 	if err == OK:
-		show_toast("عکس ذخیره شد: km2_photo_%s.png" % stamp, "check")
+		show_toast("عکس ذخیره شد: %s" % UiTheme.isolate_ltr("km2_photo_%s.png" % stamp), "check")
 		if _flash != null and not SettingsManager.reduce_motion:
-			_flash.color = Color(1, 1, 1, 0.55)
+			_flash.color = Color(1, 1, 1, 0.35)
 			create_tween().tween_property(_flash, "color", Color(1, 1, 1, 0.0), 0.25)
 	else:
 		show_toast("عکس ذخیره نشد (خطای %s). فضای ذخیره‌سازی را بررسی کنید." % UiTheme.fa_int(err), "alert")
@@ -1609,6 +1611,11 @@ func set_game_paused(paused_value: bool) -> void:
 		if paused_value:
 			if photo_mode:
 				exit_photo_mode()
+			# Do not leave a stale HUD toast floating over the pause scrim.
+			_toast_timer = 0.0
+			if _toast != null:
+				_toast.visible = false
+				_toast.modulate.a = 0.0
 			if not _modals.has(_pause_layer):
 				_modals.clear()
 				_tray_open = false
@@ -1687,7 +1694,7 @@ func _on_pause_reset_pressed() -> void:
 	if vehicle != null:
 		vehicle.reset_vehicle()
 	set_game_paused(false)
-	show_toast("خودرو به پیست برگشت", "reset")
+	show_toast("خودرو به نقطهٔ شروع برگشت", "reset")
 
 
 func _process(delta: float) -> void:

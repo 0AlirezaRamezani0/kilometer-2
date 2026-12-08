@@ -1,5 +1,5 @@
 class_name SaipaVisualModel
-extends Node3D
+extends VehicleVisualModel
 
 ## Manages the visual 3D body hierarchy of the Sport Pride (Kilometer 2),
 ## including shadow-caster pruning on enclosed interior/engine meshes, distance HLOD culling,
@@ -58,25 +58,8 @@ const TINY_DETAIL_MESHES: Array[String] = [
 
 @export var headlight_pos_fl: Vector3 = Vector3(0.56, 0.62, 2.24)
 
-@export var body_paint_color: Color = Color(0.95, 0.95, 0.96, 1.0):
-	set(value):
-		body_paint_color = value
-		if is_inside_tree():
-			_apply_material_tuning()
-
-@export var secondary_trim_color: Color = Color(0.95, 0.95, 0.96, 1.0):
-	set(value):
-		secondary_trim_color = value
-		if is_inside_tree():
-			_apply_material_tuning()
-
-@export_range(0.0, 1.0, 0.01) var paint_roughness: float = 0.20
-@export_range(0.0, 1.0, 0.01) var paint_metallic: float = 0.25
-@export_range(0.15, 0.96, 0.01) var window_glass_opacity: float = 0.56
-@export var headlights_enabled: bool = false:
-	set(value):
-		headlights_enabled = value
-		_update_headlights()
+## Appearance state (paint / finish / tint / headlights) is inherited from
+## `VehicleVisualModel`; this class owns the per-mesh material classification.
 
 var _steering_wheel_node: Node3D = null
 var _steering_base_basis: Basis = Basis.IDENTITY
@@ -336,6 +319,11 @@ func _split_mixed_glass_surfaces(mi: MeshInstance3D, rel_tf: Transform3D) -> voi
 		mi.set_surface_override_material(i, new_mats[i])
 
 
+## The carpack wheel GLB is authored facing one side; the controller flips the left slots.
+func wheel_mirror_left() -> bool:
+	return true
+
+
 func set_vehicle_lod_tier(tier: int) -> void:
 	var lod_dist := 12.0 if tier == 0 else (22.0 if tier == 1 else 45.0)
 	var cast_mode := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if tier == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -548,6 +536,23 @@ func apply_customization_appearance(paint_color: Color, roughness: float, metall
 		_apply_material_tuning()
 
 
+## The Saipa rig keeps its paintable body materials in `_paint_primary_materials`.
+func has_tunable_paint() -> bool:
+	return not _paint_primary_materials.is_empty()
+
+
+func has_cabin_window_materials() -> bool:
+	return not _window_glass_materials.is_empty()
+
+
+func is_cabin_window_material(mat: StandardMaterial3D) -> bool:
+	return _window_glass_materials.has(mat)
+
+
+func measure_surface_bounds(mesh: Mesh, surf_idx: int, rel_tf: Transform3D) -> Dictionary:
+	return _measure_surface_bounds(mesh, surf_idx, rel_tf)
+
+
 func _apply_material_tuning() -> void:
 	var use_clearcoat := paint_roughness < 0.45
 	var cc_strength := 0.38 if paint_metallic >= 0.85 else 0.72
@@ -591,7 +596,7 @@ func _apply_material_tuning() -> void:
 var _last_brake_energy: float = -1.0
 
 
-func update_cockpit_Telemetry(steer_ratio: float, speed_kmh: float, rpm_norm: float, braking: bool) -> void:
+func update_cockpit_telemetry(steer_ratio: float, speed_kmh: float, rpm_norm: float, braking: bool) -> void:
 	if _steering_wheel_node != null:
 		var steer_visual_rad := clampf(steer_ratio, -1.0, 1.0) * deg_to_rad(320.0)
 		_steering_wheel_node.transform.basis = _steering_base_basis * Basis(Vector3(0, 0, 1), -steer_visual_rad)

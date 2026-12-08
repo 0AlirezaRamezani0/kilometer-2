@@ -176,12 +176,12 @@ func _plate_id(catalog_id: String) -> String:
 			return "tara"
 		"veh_02_megan":
 			return "megan"
-		"veh_03_pride_132":
-			return "pride132"
-		"veh_04_quick":
-			return "quick"
-		"veh_05_samand_ef7":
-			return "samand"
+		"veh_03_ikco_dena_plus":
+			return "dena_plus"
+		"veh_04_ikco_peugeot_pars_tu5":
+			return "pars_tu5"
+		"veh_05_peugeot_206_sd":
+			return "206_sd"
 		_:
 			return "pride"
 

@@ -3,8 +3,8 @@
 > **v0.1-b4 status (2026-11-26):** the showroom stage is now the **desert garage diorama**
 > (§6, CC BY-NC 4.0 — attribution is mandatory and is shown in-game in the Help/«راهنما»
 > panel). The v0.1-b3 "Proving Ground" UI still draws every UI element and the instrument
-> cluster in code from `UiTheme` tokens. **In use:** Estedad and Changa fonts (§3, §4) and the
-> garage diorama (§6). **Retained on disk but no longer referenced by any script** (the
+> cluster in code from `UiTheme` tokens. **In use:** Estedad, Vazirmatn and Changa fonts
+> (§3, §3a, §4) and the garage diorama (§6). **Retained on disk but no longer referenced by any script** (the
 > procedural hangar remains only as a fallback stage, `--hangar-stage`): the Racing HUD Kit
 > dials (§1), the Racing UI Kit (§2) and the Softline UI Kit (§5). A test
 > (`tests/test_ui_v3_design_system.gd › retired_ui_kits_unreferenced`) guards this, and
@@ -21,9 +21,10 @@ License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
 Access date for both kits: **2026-11-23**
 
-It also uses the **Estedad** and **Changa** fonts under the **SIL Open Font
-License 1.1** (see sections 3 and 4 — no attribution is required by OFL,
-the license texts ship in `assets/fonts/` for compliance).
+It also uses **Estedad**, **Vazirmatn** and **Changa** under the **SIL Open Font
+License 1.1** (sections 3, 3a and 4). OFL does not require an on-screen credit,
+but redistribution requires the copyright notice and license to accompany the
+font software; the original texts are preserved in `assets/fonts/`.
 
 It also uses the **Softline UI Kit — Flat Night** by **The Cooked Works**
 (see section 5 — modification/recolor/commercial use allowed, attribution
@@ -85,15 +86,25 @@ line in the main menu → Help / «راهنما» panel).
   https://openfontlicense.org — full text in `assets/fonts/OFL-Estedad.txt`
 - Copyright (from the font files): Copyright 2026 The Estedad Project
   Authors (https://github.com/aminabedi68/Estedad)
-- Attribution: not required by OFL; recorded here for provenance.
+- Attribution: on-screen credit is not required; retain the copyright and OFL text with copies.
 - Access date: **2026-11-23**
 - Location in project: `assets/fonts/`
-- Weights used: `Estedad-Regular.ttf` (body), `Estedad-Medium.ttf`
-  (project default font), `Estedad-Bold.ttf` (buttons/labels),
-  `Estedad-Black.ttf` (titles, vehicle name, big numbers).
+- Weights used: `Estedad-Regular.ttf` (existing touch-control labels),
+  `Estedad-Medium.ttf` (project default and body fallback),
+  `Estedad-Bold.ttf` (buttons/labels), `Estedad-Black.ttf` (titles and vehicle name).
   Wired via `UiTheme` (`FONT_*_PATH`) and `project.godot`
   (`theme/custom_font`). Persian glyphs incl. گ چ پ ژ and Persian digits
   ۰-۹ verified in captures.
+
+## 3a) Vazirmatn Medium — Saber Rastikerdar (Persian body and captions)
+
+- Source and version: https://github.com/rastikerdar/vazirmatn, bundled release **33.003**.
+- Copyright: Copyright 2015 The Vazirmatn Project Authors (as in `assets/fonts/OFL.txt`).
+- License: **SIL Open Font License 1.1**, full text and copyright in `assets/fonts/OFL.txt`.
+  The notice and license accompany redistribution; no on-screen credit is required by OFL.
+- File used: `assets/fonts/Vazirmatn-Medium.ttf`, already present in the base project.
+  `UiTheme.font_body()` assigns it to body/caption roles and falls back to bundled
+  Estedad Medium if unavailable. No runtime download or new font package is used.
 
 ## 4) Changa ExtraBold — Eduardo Tunni (Latin display numerals)
 
@@ -103,7 +114,7 @@ line in the main menu → Help / «راهنما» panel).
   https://openfontlicense.org — full text in `assets/fonts/OFL-Changa.txt`
 - Copyright (from the font file): Copyright 2018 The Changa Project
   Authors (https://github.com/eliheuer/changa-vf)
-- Attribution: not required by OFL; recorded here for provenance.
+- Attribution: on-screen credit is not required; retain the copyright and OFL text with copies.
 - Access date: **2026-11-23**
 - Location in project: `assets/fonts/Changa-ExtraBold.ttf`
 - Used for: Latin display numerals only — the speed value in the HUD
@@ -175,7 +186,7 @@ commercial advantage or monetary compensation". A free build is fine; **any paid
 release must first obtain a separate licence from DevPoly3D** (or the stage must be swapped back
 to the procedural hangar with `--hangar-stage`). See `LICENSES.md` §6.
 
-## 7) Desert circuit map — **RETIRED in v0.2-b2-racetrack-obj**
+## 7) Desert circuit map — **RETIRED in v0.2-b2-racetrack-obj** (files removed in v0.3.3)
 
 | Item | Value |
 |---|---|
@@ -191,12 +202,12 @@ Required credit for the terrain base (also shown in the in-game Help panel):
 > (https://sketchfab.com/josevega), licensed CC BY 4.0
 > (http://creativecommons.org/licenses/by/4.0/).
 
-Optimisation performed in-house (documented in `documentation/DESERT_CIRCUIT.md`):
+Optimisation performed in-house (the terrain section of `documentation/DEPOT_MAP.md` records the same method for the current map):
 vertex weld, seam-safe coplanar dissolve, asphalt-protected decimation of the props only,
 terrain collapse 24,200 → 8,488 tris, terrain photo 2048² → 1024². The UV palette texture is
 kept lossless (PNG) because it carries the material colours, not a photo.
 
-## 8) Racetrack — **IN USE (v0.2-b2-racetrack-obj)**
+## 8) Racetrack — **RETIRED in v0.3.3** (was in use v0.2-b2 → v0.3.2)
 
 | Item | Value |
 |---|---|
@@ -224,3 +235,16 @@ circuit therefore uses per-group colours read off that same picture:
 
 `assets/track/desert_ground.glb` (1.2 MB, 24,200 tris): josevega, CC BY 4.0, as in §7.
 Exported from the delivered original, weld only.
+
+## 9) «MAP V3» industrial depot — **IN USE (v0.3.3)**
+
+| Item | Value |
+|---|---|
+| Files in repo | `assets/map/depot_map_v3.glb` (29.5 MB, one file, 55 textures embedded), `assets/map/asphalt_ground.jpg` (425 KB, the map's own asphalt re-exported for the ground plate) |
+| Delivered as | `MAP_V3_Godot_Mobile_Optimized.zip` (also contains `MAP_Modular_Optimized.glb` — **not used**: 1,863 draw calls vs 61) |
+| Content | walled industrial depot: 7 hangar variants, oil tanks, cargo containers, pallets, pipes, generators, concrete fence, road ribbon — 446.0 × 397.9 m of yard |
+| Geometry | 255,306 tris, 1 mesh, 61 primitives (61 draw calls), 55 textures |
+| Optimisation (delivered) | Blender 4.2 cleanup, 697 extra UV layers dropped, 113 → 55 unique textures, JPEG q90, BLEND → OPAQUE (two alpha-CLIP cut-outs), static merge by material, meshoptimizer cache ordering, **no** Draco/meshopt/quantization/KTX2 |
+| Optimisation (this repo) | `gltf/embedded_image_handling=2` (embedded import, no loose textures), shadow-caster pruning, 832 surveyed box colliders, single 1,200 m ground plate — see `documentation/DEPOT_MAP.md` |
+| Licence | **not stated in the delivered package**; supplied by the project owner. Treated like the garage stage: fine for the internal/free build, needs written clarification before any paid/public release (`LICENSES.md` §10). |
+| Generated plans | `assets/map/obstacles.json`, `assets/map/ground.json` — produced by `tools/map_survey/survey.py` from the GLB; regenerate after any art change |

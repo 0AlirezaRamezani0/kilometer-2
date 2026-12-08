@@ -92,7 +92,8 @@ func _physics_process(delta: float) -> void:
 		_ghost_node.global_transform = _best[gi].interpolate_with(_best[gi + 1], gfrac)
 		if hud != null:
 			var ghost_t := float(_best.size()) * SAMPLE_DT
-			hud.set_ghost_delta("شبح: %.1f ث | شما: %.1f ث" % [ghost_t, _run_time])
+			hud.set_ghost_delta("شبح: " + UiTheme.fa_float(ghost_t, 1) + " ث  ·  شما: "
+				+ UiTheme.fa_float(_run_time, 1) + " ث")
 
 
 func start_replay() -> bool:
@@ -137,6 +138,7 @@ func toggle_ghost() -> void:
 			_ghost_node = null
 		if hud != null:
 			hud.set_ghost_delta("")
+			hud.show_toast("شبح خاموش شد")
 		return
 	if vehicle == null:
 		return
@@ -146,7 +148,7 @@ func toggle_ghost() -> void:
 		_best_distance_m = _compute_path_distance(_best)
 	if _best.size() < 10:
 		if hud != null:
-			hud.show_toast("هنوز رکوردی برای شبح نیست")
+			hud.show_toast("هنوز مسیر کافی برای شبح ثبت نشده")
 		return
 	var entry := VehicleCatalog.get_entry(VehicleCatalog.find_index_by_id(vehicle.vehicle_id))
 	# Use showcase_scene (includes wheels) rather than visual_scene (body-only).
@@ -181,7 +183,7 @@ func toggle_ghost() -> void:
 	_run_time = 0.0
 	_ghost_active = true
 	if hud != null:
-		hud.show_toast("شبح بهترین رکورد فعال شد")
+		hud.show_toast("شبح بهترین ۱۵ ثانیه فعال شد")
 
 
 func is_ghost_active() -> bool:

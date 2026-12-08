@@ -16,14 +16,14 @@ signal pedal_changed(pressed: bool)
 @export var sub_text: String = ""
 @export var sub_label_text: String = ""
 @export var icon_kind: String = ""    # "left" | "right" | "throttle" | "brake" | "handbrake" | ""
-@export var idle_color: Color = Color(0.048, 0.064, 0.094, 0.62)
-@export var active_color: Color = Color(0.95, 0.24, 0.18, 0.78)
-@export var accent_color: Color = Color(0.95, 0.24, 0.18, 0.85):
+@export var idle_color: Color = Color(0.055, 0.063, 0.078, 0.74)
+@export var active_color: Color = Color(1.0, 0.365, 0.424, 0.78)
+@export var accent_color: Color = Color(1.0, 0.365, 0.424, 0.85):
 	set(v):
 		accent_color = v
 		active_color = Color(v.r, v.g, v.b, 0.78)
 		border_color = Color(v.r, v.g, v.b, 0.52)
-@export var border_color: Color = Color(0.84, 0.90, 1.0, 0.30)
+@export var border_color: Color = Color(0.40, 0.44, 0.49, 0.55)
 @export var corner_radius: int = 16
 
 var is_pressed: bool = false
@@ -53,7 +53,8 @@ func _ready() -> void:
 
 
 func set_simulated_press(pressed: bool) -> void:
-	_simulated_pressed = pressed
+	# A simulated press while blocked must not latch and revive on unblocking.
+	_simulated_pressed = pressed and not input_blocked
 	_recompute_state()
 
 
@@ -175,4 +176,4 @@ func _draw() -> void:
 		var lbl_y := icon_y + isz2 * 0.5 + fs2 + 4.0
 		draw_string(_font_bold, Vector2(0.0, lbl_y), label_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs2, fg)
 		if show_key and not effective_sub.is_empty() and lbl_y + 16.0 < size.y:
-			draw_string(_font_reg, Vector2(0.0, size.y - 8.0), effective_sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color(fg, 0.62))
+			draw_string(_font_reg, Vector2(0.0, size.y - 7.0), effective_sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color(fg, 0.72))

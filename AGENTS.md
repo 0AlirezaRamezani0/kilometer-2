@@ -17,12 +17,14 @@
 | رندرر | `gl_compatibility` (دسکتاپ + اندروید) |
 | فیزیک | **Jolt**, 60 tick/s |
 | زبان | فقط **GDScript** (بدون .NET، بدون افزونه/پلاگین/ساب‌ماژول) |
-| نسخه فعلی سورس | `v0.3.2` (کد ۱۶) |
+| نسخه فعلی سورس | `v0.3.4 stable` (کد ۲۶) |
 | رزولوشن مرجع | 1280×720، `canvas_items` stretch |
 | پلتفرم‌ها | دسکتاپ + اندروید (preset اکسپورت آماده) |
-| اسکیل‌های پروژه | ۳۰ اسکیل در `.agents/skills/` (شامل ۴ اسکیل تخصصی بهینه‌سازی Godot 4.7) |
+| اسکیل‌های پروژه | ۴۳ اسکیل همگام در `.agents/skills/` و `.claude/skills/` (شامل AntiSlop و ۴ اسکیل بهینه‌سازی Godot 4.7) |
 
-**حلقه بازی:** نمایشگاه سه‌بعدی (`main_menu.tscn`) → زیرمنوی **گاراژ و خودروها** (انتخاب از ۶ خودرو + شخصی‌سازی ظاهر و تیونینگ فنی Jolt با همگام‌سازی LAN) → **انتخاب حالت بازی** (تک‌نفره با صفحه بارگذاری یا چندنفره شبکه‌ای LAN) → رانندگی در پیست بیابانی با آسفالت مشکی PBR، سایه و رفلکشن بهینه، زمان‌سنجی دور، ۱۲ چک‌پوینت سکتور و شمارش معکوس.
+نسخه و کد جاری در جدول بالا و `VersionInfo` ثبت شده‌اند؛ شش خودرو، ریل و LAN حفظ شده‌اند. برچسب نسخه‌های قبلی در changelog فقط تاریخچه‌اند.
+
+**حلقه بازی:** نمایشگاه سه‌بعدی (`main_menu.tscn`) → زیرمنوی **گاراژ و خودروها** (انتخاب از ۶ خودرو + شخصی‌سازی ظاهر و تیونینگ فنی Jolt با همگام‌سازی LAN) → **انتخاب حالت بازی** (تک‌نفره با صفحه بارگذاری یا چندنفره شبکه‌ای LAN) → رانندگی آزاد در نقشه صنعتی «MAP V3» (حویل انبار: آسفالت مشکی PBR، سایه و رفلکشن بهینه؛ بدون دور/چک‌پوینت — حالت مسابقه بازنشسته شده).
 
 ---
 
@@ -36,15 +38,15 @@ CHANGELOG.md             تاریخچه تغییرات نسخه‌ها — هر 
 LICENSES.md              مجوز کد (MIT) + مجوز دارایی‌ها (فونت‌ها OFL، مدل‌ها CC BY-NC)
 THIRD_PARTY_ASSETS.md    منبع/مجوز تک‌تک دارایی‌های ثالث + الزامات انتساب
 documentation/           ARCHITECTURE, DEVELOPMENT, DESIGN_SYSTEM, UX_ARCHITECTURE,
-                         DESERT_CIRCUIT, ASSET_CATALOG, TESTING, MAINTENANCE, CLEANUP_REPORT
-scenes/                  صحنه‌ها: ui/ main/ vehicle/ track/ camera/ preview/
+                         DEPOT_MAP, ASSET_CATALOG, TESTING, MAINTENANCE, CLEANUP_REPORT
+scenes/                  صحنه‌ها: ui/ main/ vehicle/ map/ camera/ preview/
 scripts/                 آینه‌ی ساختار scenes/ — هر .tscn لاغر است (فقط root + script)
 assets/fonts/            Estedad + Changa (OFL-1.1)  ·  assets/vehicle/  GLB خودروها
-assets/track/            GLB پیست + centreline.json (نقشه‌برداری‌شده)
+assets/map/              GLB نقشه «MAP V3» + obstacles/ground.json (نقشه‌برداری‌شده)
 assets/environment/      دیوراما‌ی گاراژ بیابانی (garage_desert.glb)
-tests/                   ۲۰ سوییت هدلس (GDScript SceneTree)
-qa/                      run_tests.sh، اسکریپت‌های کپچر (توسعه‌ای، از اکسپورت حذف‌شده)
-tools/                   sync_version.py، بهینه‌ساز GLB، survey پیست
+tests/                   ۲۹ سوییت هدلس (GDScript SceneTree)
+qa/                      run_tests.sh، ci.sh، lan_debug.sh، smoke/soak/perf (توسعه‌ای، از اکسپورت حذف‌شده)
+tools/                   sync_version.py، capture_map_plate.gd، map_survey/ (survey نقشه)
 ```
 
 **قاعده طلایی:** منطق در `scripts/` است، صحنه‌ها فقط صحنه‌اند. ساختار `scripts/` باید آینه‌ی `scenes/` بماند.
@@ -67,10 +69,10 @@ GODOT_BIN=/path/to/godot bash qa/run_tests.sh
 godot --headless --path . --script res://tests/test_project_integrity.gd
 
 # فقط تست‌های یک حوزه
-bash qa/run_tests.sh -k desert
+bash qa/run_tests.sh -k depot
 ```
 
-قبل از هر کامیت: **کل تست‌ها باید ۰ خطا بدهند** (وضعیت شناخته‌شده: ۸۸۱+ چک، ۰ خطا).
+قبل از هر کامیت: **کل تست‌ها باید ۰ خطا بدهند** (وضعیت انتشار: گزارش جاری در `documentation/TESTING.md`؛ قبل از انتشار کل CI باید سبز باشد).
 اگر تستی می‌شکند، کد را «دور نزنید»؛ تست را با دلیل معتبر آپدیت کنید و در `CHANGELOG.md` بنویسید.
 
 ---
@@ -141,11 +143,11 @@ bash qa/run_tests.sh -k desert
 | مدل بصری خودرو | `scripts/vehicle/saipa_visual_model.gd` |
 | کاتالوگ شش خودرو | `scripts/vehicle/vehicle_catalog.gd` |
 | دوربین تعقیب | `scripts/camera/vehicle_camera_rig.gd` |
-| پیست بیابانی | `scripts/track/desert_circuit.gd` |
+| نقشه «MAP V3» | `scripts/map/depot_map.gd` |
 | چندنفره LAN | `scripts/multiplayer/lan_session.gd`, `lan_lobby.gd`, `lan_game.gd` |
 | صدا | `scripts/audio/audio_manager.gd`, `scripts/vehicle/engine_audio.gd` |
 | ورودی (کیبورد/گیم‌پد/تاچ) | `scripts/vehicle/vehicle_input_map.gd`, `scripts/ui/input_device_manager.gd` |
 
 ---
 
-*آخرین به‌روزرسانی این راهنما: همگام با `K2_SOURCE_v0.3.2` (کد ۱۶) — فهرست سریع فایل‌ها و APIها در `PROJECT_INDEX.md`.*
+*نسخهٔ جاری در جدول بالاست؛ فهرست سریع فایل‌ها و APIها در `PROJECT_INDEX.md`.*

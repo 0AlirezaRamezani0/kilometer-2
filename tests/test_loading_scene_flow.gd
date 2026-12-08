@@ -49,7 +49,7 @@ func _run_all() -> void:
 	check(ResourceLoader.exists("res://scenes/ui/loading_scene.tscn"), "loading_scene_exists")
 
 	# Pick vehicle index 0 (Saipa Pride) and trigger solo race transition
-	SettingsManager.selected_vehicle_index = 0
+	SettingsManager.selected_vehicle_index = 3
 	var finished_count := [0]
 	st.connect("loading_finished", func() -> void: finished_count[0] += 1)
 
@@ -69,7 +69,7 @@ func _run_all() -> void:
 		var rule := ls.find_child("ProgressRule", true, false) as ColorRect
 		check(plate != null and plate.texture != null, "loading_scene_shows_hero_plate",
 			str(plate.texture.resource_path if plate != null and plate.texture != null else ""))
-		check(plate != null and plate.texture != null and plate.texture.resource_path.contains("plate_pride"),
+		check(plate != null and plate.texture != null and plate.texture.resource_path.contains("plate_dena_plus"),
 			"solo_drive_uses_selected_vehicle_plate")
 		check(scrim != null and scrim.texture != null, "loading_scene_bottom_scrim_has_texture")
 		check(logo != null and logo.texture != null, "loading_scene_shows_kilometer_logotype")
@@ -96,12 +96,14 @@ func _run_all() -> void:
 		str(current_scene.scene_file_path if current_scene != null else "null"))
 	check(not st.call("is_busy"), "scene_transition_idle_after_load")
 
-	# Verify race_ready() was triggered automatically after entering the track
+	# v0.3.3: the depot map has no countdown to arm, so what the flow must still guarantee is that
+	# the map node exists and answers with idle race state.
 	if current_scene != null and current_scene.has_node("EngineeredTestTrack"):
-		var track = current_scene.get_node("EngineeredTestTrack")
-		var lap_state: Dictionary = track.get_lap_state()
-		check(int(lap_state.get("countdown", 0)) > 0, "race_countdown_started_after_loading_scene",
-			"countdown=%d" % int(lap_state.get("countdown", 0)))
+		var map_node = current_scene.get_node("EngineeredTestTrack")
+		check(map_node is DepotMap, "depot_map_reached_after_loading", str(map_node.get_class()))
+		var state: Dictionary = map_node.call("get_lap_state")
+		check(int(state.get("sectors_total", -1)) == 0, "map_state_idle_after_loading",
+			"sectors=%d" % int(state.get("sectors_total", -1)))
 
 	# ---- 3. Return transition to Main Menu also routes through LoadingScene ------
 	SceneTransitionLayer.go(self, "res://scenes/ui/main_menu.tscn", "بازگشت به نمایشگاه…")

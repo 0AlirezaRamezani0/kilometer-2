@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle/replacement_vehicle_visual.gd" id="1_visual"]
+[ext_resource type="PackedScene" path="res://assets/vehicle/replacements/206_sd/206_sd.glb" id="2_model"]
+
+[node name="veh_05_peugeot_206_sd_Visual" type="Node3D"]
+script = ExtResource("1_visual")
+body_paint_color = Color(0.72, 0.08, 0.08, 1.0)
+
+[node name="ModelPivot" type="Node3D" parent="."]
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Model" parent="ModelPivot" instance=ExtResource("2_model")]

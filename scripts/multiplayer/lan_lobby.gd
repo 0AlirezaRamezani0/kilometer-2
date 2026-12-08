@@ -40,6 +40,13 @@ var _search_btn: Button
 var _host_rows: Dictionary = {}
 var _own_ip_label: Label
 var _no_ip_label: Label
+var _ip_strip: PanelContainer
+var _vbox: VBoxContainer
+var _found_box: VBoxContainer
+var _subtitle_label: Label
+var _card_descs: Array[Label] = []
+var _bottom_note: Label
+var _short_layout := false
 
 
 func _ready() -> void:
@@ -71,8 +78,9 @@ func _ready() -> void:
 	_panel.theme_type_variation = "GlassPanel"
 	outer_margin.add_child(_panel)
 	var vbox := VBoxContainer.new()
+	_vbox = vbox
 	vbox.layout_direction = Control.LAYOUT_DIRECTION_RTL
-	vbox.add_theme_constant_override("separation", UiTheme.SPACE_5)
+	vbox.add_theme_constant_override("separation", UiTheme.SPACE_3)
 	_panel.add_child(vbox)
 
 	# Header: back (end side) · title + subtitle (start side) · status chip.
@@ -85,7 +93,8 @@ func _ready() -> void:
 	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(title_col)
 	title_col.add_child(UiTheme.make_heading("بازی شبکه‌ای محلی", "HeadlineLabel"))
-	title_col.add_child(UiTheme.label("هر دو دستگاه به یک Wi-Fi یا هات‌اسپات وصل باشند؛ اینترنت لازم نیست.", "BodyMutedLabel", true))
+	_subtitle_label = UiTheme.label("هر دو دستگاه به یک %s یا هات‌اسپات وصل باشند؛ اینترنت لازم نیست." % UiTheme.isolate_ltr("Wi-Fi"), "HintLabel", true)
+	title_col.add_child(_subtitle_label)
 	_back_btn = UiTheme.make_button("بازگشت", "BackToMenu", false, Vector2(0, UiTheme.TOUCH_MIN), "secondary", "back")
 	_back_btn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_back_btn.pressed.connect(_on_back_pressed)
@@ -117,51 +126,66 @@ func _ready() -> void:
 	found_card.theme_type_variation = "CardPanel"
 	vbox.add_child(found_card)
 	var found_box := VBoxContainer.new()
+	_found_box = found_box
 	found_box.layout_direction = Control.LAYOUT_DIRECTION_RTL
-	found_box.add_theme_constant_override("separation", UiTheme.SPACE_3)
+	found_box.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	found_card.add_child(found_box)
 	var found_head := HBoxContainer.new()
 	found_head.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	found_head.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	found_box.add_child(found_head)
-	found_head.add_child(UiIcon.make("lan", 24, UiTheme.COLOR_PRIMARY))
+	found_head.add_child(UiIcon.make("lan", 22, UiTheme.COLOR_PRIMARY))
 	var found_title := UiTheme.label("میزبان‌های پیدا‌شده", "TitleLabel")
-	found_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	found_title.add_theme_font_size_override("font_size", 20)
 	found_head.add_child(found_title)
+	# V6: the empty-search state sits inline with the header so an idle lobby
+	# no longer spends 60px of vertical space on an empty box (1280x720 clip).
+	_hosts_empty = UiTheme.label("در حال جست‌وجو… اتاق دستگاه دوم همین‌جا ظاهر می‌شود.", "HintLabel", true)
+	_hosts_empty.name = "HostsEmpty"
+	_hosts_empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hosts_empty.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	found_head.add_child(_hosts_empty)
 	_search_btn = UiTheme.make_button("جست‌وجوی دوباره", "SearchHosts", false, Vector2(0, UiTheme.TOUCH_MIN), "ghost", "search")
 	_search_btn.pressed.connect(_on_search_pressed)
 	found_head.add_child(_search_btn)
-
-	_hosts_empty = UiTheme.label("در حال جست‌وجو… اگر دستگاه دوم هنوز اتاق نساخته، همین‌جا ظاهر می‌شود.", "BodyMutedLabel", true)
-	_hosts_empty.name = "HostsEmpty"
-	found_box.add_child(_hosts_empty)
 	_hosts_list = VBoxContainer.new()
 	_hosts_list.name = "HostsList"
 	_hosts_list.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	_hosts_list.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	found_box.add_child(_hosts_list)
-	_hosts_hint = UiTheme.label("", "CaptionLabel", true)
+	_hosts_hint = UiTheme.label("", "HintLabel", true)
 	_hosts_hint.name = "HostsHint"
 	_hosts_hint.visible = false
 	found_box.add_child(_hosts_hint)
 
 	_cards = GridContainer.new()
 	_cards.layout_direction = Control.LAYOUT_DIRECTION_RTL
-	_cards.add_theme_constant_override("h_separation", UiTheme.SPACE_4)
-	_cards.add_theme_constant_override("v_separation", UiTheme.SPACE_4)
+	_cards.add_theme_constant_override("h_separation", UiTheme.SPACE_3)
+	_cards.add_theme_constant_override("v_separation", UiTheme.SPACE_3)
 	vbox.add_child(_cards)
 
 	# --- Host card ---------------------------------------------------------
 	var host := _card("ساخت اتاق", "میزبان می‌شوید و دستگاه دوم به شما وصل می‌شود.", "lan")
 	_cards.add_child(host[0])
 	var host_box: VBoxContainer = host[1]
-	host_box.add_child(UiTheme.label("نشانی این دستگاه:", "CaptionLabel"))
+	var ip_strip := PanelContainer.new()
+	_ip_strip = ip_strip
+	ip_strip.name = "OwnIpStrip"
+	ip_strip.add_theme_stylebox_override("panel", UiTheme.row_style())
+	host_box.add_child(ip_strip)
+	var ip_row := HBoxContainer.new()
+	ip_row.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	ip_row.add_theme_constant_override("separation", UiTheme.SPACE_2)
+	ip_strip.add_child(ip_row)
+	var own_cap := UiTheme.label("نشانی این دستگاه:", "MetaLabel")
+	own_cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ip_row.add_child(own_cap)
 	_own_ip_label = UiTheme.ltr_label("", "NumericLabel")
 	_own_ip_label.name = "OwnIpLabel"
-	_own_ip_label.add_theme_font_size_override("font_size", UiTheme.TYPE_NUMERIC_LG)
-	_own_ip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	host_box.add_child(_own_ip_label)
-	_no_ip_label = UiTheme.label("نشانی پیدا نشد؛ اتصال Wi-Fi یا هات‌اسپات را بررسی کنید.", "BodyMutedLabel", true)
+	_own_ip_label.add_theme_font_size_override("font_size", UiTheme.TYPE_NUMERIC_MD)
+	_own_ip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	ip_row.add_child(_own_ip_label)
+	_no_ip_label = UiTheme.label("نشانی پیدا نشد؛ اتصال %s یا هات‌اسپات را بررسی کنید." % UiTheme.isolate_ltr("Wi-Fi"), "HintLabel", true)
 	_no_ip_label.name = "NoIpHint"
 	_no_ip_label.add_theme_color_override("font_color", UiTheme.COLOR_WARNING)
 	host_box.add_child(_no_ip_label)
@@ -174,10 +198,10 @@ func _ready() -> void:
 	host_box.add_child(_cancel_btn)
 
 	# --- Guest card --------------------------------------------------------
-	var guest := _card("اتصال با نشانی", "اگر میزبان در فهرست بالا نیامد، نشانی IP او را از صفحهٔ خودش وارد کنید.", "user")
+	var guest := _card("اتصال با نشانی", "اگر میزبان در فهرست بالا نیامد، نشانی %s او را از صفحهٔ خودش وارد کنید." % UiTheme.isolate_ltr("IP"), "user")
 	_cards.add_child(guest[0])
 	var guest_box: VBoxContainer = guest[1]
-	guest_box.add_child(UiTheme.label("نشانی IP میزبان", "LabelStrong"))
+	guest_box.add_child(UiTheme.label("نشانی %s میزبان" % UiTheme.isolate_ltr("IP"), "LabelStrong"))
 	_ip_field = LineEdit.new()
 	_ip_field.name = "IpField"
 	_ip_field.placeholder_text = "192.168.1.2"
@@ -192,7 +216,7 @@ func _ready() -> void:
 		_refresh_buttons())
 	_ip_field.text_submitted.connect(func(_t: String) -> void: _on_join_pressed())
 	guest_box.add_child(_ip_field)
-	_ip_error = UiTheme.label("", "CaptionLabel", true)
+	_ip_error = UiTheme.label("", "HintLabel", true)
 	_ip_error.name = "IpError"
 	_ip_error.add_theme_color_override("font_color", UiTheme.COLOR_ERROR)
 	_ip_error.visible = false
@@ -201,7 +225,8 @@ func _ready() -> void:
 	_join_btn.pressed.connect(_on_join_pressed)
 	guest_box.add_child(_join_btn)
 
-	var note := UiTheme.label("خودرو را پیش از ورود در نمایشگاه انتخاب کنید.", "CaptionLabel", true)
+	var note := UiTheme.label("خودرو را پیش از ورود در نمایشگاه انتخاب کنید.", "HintLabel", true)
+	_bottom_note = note
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(note)
 
@@ -246,10 +271,17 @@ func _make_spinner() -> Control:
 	sp.draw.connect(func() -> void:
 		var c := sp.size * 0.5
 		var r := minf(sp.size.x, sp.size.y) * 0.5 - 2.0
-		sp.draw_arc(c, r, 0.0, TAU, 32, Color(1, 1, 1, 0.14), 3.0, true)
+		sp.draw_arc(c, r, 0.0, TAU, 32, UiTheme.COLOR_SURFACE_BRIGHT, 3.0, true)
 		sp.draw_arc(c, r, -PI * 0.5, PI * 0.2, 16, UiTheme.COLOR_PRIMARY, 3.0, true))
 	sp.custom_minimum_size = Vector2(20, 20)
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return sp
+
+
+func _process(delta: float) -> void:
+	# Reduced motion freezes the arc into a static busy indicator.
+	if _spinner != null and _spinner.visible and not SettingsManager.reduce_motion:
+		_spinner.rotation = fmod(_spinner.rotation + delta * 4.2, TAU)
 
 
 func _card(title: String, desc: String, icon: String) -> Array:
@@ -266,7 +298,9 @@ func _card(title: String, desc: String, icon: String) -> Array:
 	head.add_child(UiIcon.make(icon, 24, UiTheme.COLOR_PRIMARY))
 	head.add_child(UiTheme.label(title, "TitleLabel"))
 	box.add_child(head)
-	box.add_child(UiTheme.label(desc, "BodyMutedLabel", true))
+	var d := UiTheme.label(desc, "HintLabel", true)
+	_card_descs.append(d)
+	box.add_child(d)
 	return [card, box]
 
 
@@ -281,15 +315,48 @@ func _exit_tree() -> void:
 
 
 func _relayout() -> void:
-	var vp := get_viewport_rect().size
+	# get_visible_rect() is the logical canvas after canvas_items stretch and UI
+	# scale; get_viewport_rect() returned physical pixels and mis-sized @1.2.
+	var vp := get_viewport().get_visible_rect().size
 	if vp.x <= 0.0 or vp.y <= 0.0:
 		return
+	var view := get_viewport()
+	var render_scale := maxf(0.05, absf(view.get_final_transform().get_scale().y))
+	var rendered_h := vp.y * render_scale
+	var short := rendered_h < 560.0 or vp.y < 620.0
+	_short_layout = short
 	if _panel != null:
-		_panel.custom_minimum_size = Vector2(minf(860.0, maxf(300.0, vp.x - 24.0)), 0.0)
+		_panel.custom_minimum_size = Vector2(minf(860.0, maxf(280.0, vp.x - 24.0)), 0.0)
+		var sb := UiTheme.box(UiTheme.COLOR_GLASS, UiTheme.RADIUS_LG, Color(UiTheme.COLOR_OUTLINE, 0.35), 1,
+			Vector4(16, 14, 16, 14) if short else Vector4(24, 20, 24, 20))
+		_panel.add_theme_stylebox_override("panel", sb)
+	if _vbox != null:
+		_vbox.add_theme_constant_override("separation", UiTheme.SPACE_2 if short else UiTheme.SPACE_3)
 	if _cards != null:
-		_cards.columns = 2 if vp.x >= maxf(vp.y, 700.0) else 1
+		# Width AND height must both be landscape-spacious for side-by-side cards.
+		_cards.columns = 2 if vp.x >= maxf(vp.y * 1.15, 660.0) and rendered_h >= 420.0 else 1
 	if _status_label != null:
-		_status_label.custom_minimum_size = Vector2(minf(560.0, maxf(200.0, vp.x - 140.0)), 0)
+		_status_label.custom_minimum_size = Vector2(minf(560.0, maxf(160.0, vp.x - 140.0)), 0)
+	if _subtitle_label != null:
+		_subtitle_label.visible = rendered_h >= 480.0
+	if _bottom_note != null:
+		_bottom_note.visible = not short
+	for d in _card_descs:
+		d.visible = not short
+	if _hosts_empty != null:
+		_hosts_empty.autowrap_mode = TextServer.AUTOWRAP_OFF if short else TextServer.AUTOWRAP_WORD_SMART
+		_hosts_empty.clip_text = short
+	_refresh_found_card_padding()
+
+
+func _refresh_found_card_padding() -> void:
+	if _found_box == null:
+		return
+	var fc := _found_box.get_parent() as PanelContainer
+	if fc == null:
+		return
+	var pad := Vector4(14, 8, 14, 8) if _short_layout else Vector4(18, 12, 18, 12)
+	fc.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COLOR_SURFACE_CONTAINER, UiTheme.RADIUS_MD, UiTheme.COLOR_OUTLINE_VARIANT, 1, pad))
 
 
 func _busy() -> bool:
@@ -300,6 +367,8 @@ func _refresh_buttons() -> void:
 	var busy := _busy()
 	_create_btn.disabled = busy
 	_cancel_btn.disabled = not busy
+	# Keep disabled state for logic/tests, but do not show a dead action while idle.
+	_cancel_btn.visible = busy
 	_join_btn.disabled = busy or _ip_field.text.strip_edges().is_empty()
 	_ip_field.editable = not busy
 	if _search_btn != null:
@@ -377,7 +446,7 @@ func _render_hosts(list: Array) -> void:
 	if list.is_empty():
 		_hosts_hint.visible = false
 	else:
-		_hosts_hint.text = "%d میزبان روی این شبکه پیدا شد؛ برای ورود روی «اتصال» بزنید." % list.size()
+		_hosts_hint.text = UiTheme.fa_int(list.size()) + " میزبان روی این شبکه پیدا شد؛ برای ورود روی «اتصال» بزنید."
 		_hosts_hint.visible = true
 
 
@@ -389,9 +458,13 @@ func _refresh_own_ip() -> void:
 		_own_ip_label.text = ips[0] if ips.size() == 1 else "%s  (%s)" % [ips[0], ips[1]]
 		_own_ip_label.visible = true
 		_no_ip_label.visible = false
+		if _ip_strip != null:
+			_ip_strip.visible = true
 	else:
 		_own_ip_label.visible = false
 		_no_ip_label.visible = true
+		if _ip_strip != null:
+			_ip_strip.visible = false
 
 
 func _on_hosts_changed(list: Array) -> void:
@@ -451,11 +524,11 @@ func _on_join_pressed() -> void:
 	if ip != _ip_field.text:
 		_ip_field.text = ip
 	if ip.is_empty():
-		_set_ip_error("نشانی IP میزبان را وارد کنید.")
+		_set_ip_error("نشانی %s میزبان را وارد کنید." % UiTheme.isolate_ltr("IP"))
 		_ip_field.grab_focus()
 		return
 	if _re.search(ip) == null:
-		_set_ip_error("این نشانی معتبر نیست؛ چهار عدد با نقطه، مثل 192.168.1.2")
+		_set_ip_error("این نشانی معتبر نیست؛ چهار عدد با نقطه، مثل %s" % UiTheme.isolate_ltr("192.168.1.2"))
 		_ip_field.grab_focus()
 		return
 	_set_ip_error("")

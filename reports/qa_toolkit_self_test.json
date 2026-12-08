@@ -1,0 +1,121 @@
+{
+	"checks": [
+		{
+			"detail": "",
+			"errors": [],
+			"name": "capture_is_installed",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"errors": [],
+			"name": "engine_exposes_os_add_logger",
+			"ok": true
+		},
+		{
+			"detail": "(n=1)",
+			"errors": [],
+			"name": "push_error_is_captured",
+			"ok": true
+		},
+		{
+			"detail": "K2_TOOLKIT_PROBE_ERROR",
+			"errors": [],
+			"name": "captured_message_matches",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"errors": [],
+			"name": "captured_entry_is_flagged_as_error",
+			"ok": true
+		},
+		{
+			"detail": "res://tests/test_qa_toolkit.gd",
+			"errors": [],
+			"name": "captured_call_site_is_this_file",
+			"ok": true
+		},
+		{
+			"detail": "34",
+			"errors": [],
+			"name": "captured_call_site_line_follows_probe",
+			"ok": true
+		},
+		{
+			"detail": "(w=1)",
+			"errors": [],
+			"name": "push_warning_is_captured",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"errors": [],
+			"name": "warning_is_not_counted_as_error",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"errors": [
+				{
+					"code": "K2_TOOLKIT_ATTRIBUTION",
+					"engine_file": "core/variant/variant_utility.cpp",
+					"engine_line": 1023,
+					"error": true,
+					"frames": 1,
+					"script_file": "res://tests/test_qa_toolkit.gd",
+					"script_function": "run",
+					"script_line": 57
+				}
+			],
+			"name": "true_condition_with_engine_error_is_still_red",
+			"ok": false
+		},
+		{
+			"detail": "(ok=false)",
+			"errors": [],
+			"name": "check_returns_false_when_engine_errored",
+			"ok": true
+		},
+		{
+			"detail": "(failed=0)",
+			"errors": [],
+			"name": "expected_fail_does_not_count_against_suite",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"errors": [],
+			"name": "matching_error_detected",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"errors": [],
+			"name": "non_matching_error_absent",
+			"ok": true
+		},
+		{
+			"detail": "(entries=1)",
+			"errors": [],
+			"name": "distinct_errors_collapses_repeats",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"errors": [],
+			"name": "print_is_captured_as_message",
+			"ok": true
+		}
+	],
+	"distinct_errors": [
+		"K2_TOOLKIT_PROBE_ERROR  @ res://tests/test_qa_toolkit.gd:34",
+		"K2_TOOLKIT_ATTRIBUTION  @ res://tests/test_qa_toolkit.gd:57",
+		"K2_TOOLKIT_REPEAT  @ res://tests/test_qa_toolkit.gd:69  (×5)"
+	],
+	"engine_errors": 7,
+	"engine_warnings": 1,
+	"failed": 0,
+	"passed": 15,
+	"suite": "test_qa_toolkit"
+}

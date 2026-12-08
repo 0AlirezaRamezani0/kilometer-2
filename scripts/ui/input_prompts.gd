@@ -143,16 +143,16 @@ class Glyph extends Control:
 		var fg := UiTheme.COLOR_ON_SURFACE
 		if device == InputPrompts.Device.GAMEPAD and InputPrompts.FACE_COLORS.has(key):
 			var c: Color = InputPrompts.FACE_COLORS[key]
-			draw_circle(size * 0.5, size.y * 0.5, Color(0.04, 0.05, 0.07, 0.92))
+			draw_circle(size * 0.5, size.y * 0.5, UiTheme.COLOR_SURFACE_LOW)
 			draw_arc(size * 0.5, size.y * 0.5 - 1.0, 0.0, TAU, 32, c, 2.0, true)
 			fg = c
 		else:
 			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(0.04, 0.05, 0.07, 0.92)
-			sb.border_color = Color(1, 1, 1, 0.55)
+			sb.bg_color = UiTheme.COLOR_SURFACE_HIGH
+			sb.border_color = UiTheme.COLOR_OUTLINE
 			sb.set_border_width_all(1)
-			sb.border_width_bottom = 3
-			sb.set_corner_radius_all(6 if device == InputPrompts.Device.KEYBOARD else 13)
+			sb.border_width_bottom = 2
+			sb.set_corner_radius_all(UiTheme.RADIUS_SM if device == InputPrompts.Device.KEYBOARD else 13)
 			sb.anti_aliasing = true
 			draw_style_box(sb, r)
 		if f != null:

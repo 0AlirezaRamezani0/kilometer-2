@@ -1,0 +1,44 @@
+{
+	"generated_at_unix": 1796043479,
+	"godot": "4.7.2-stable (official)",
+	"notes": "qa/perf_gate.gd --update-baseline. Tolerances live in the script; growth fails, shrinkage passes.",
+	"rendered": false,
+	"scenes": {
+		"driving_idle": {
+			"mem_mb": 143.3630027771,
+			"nodes": 514,
+			"objects": 3271,
+			"physics_ms": 0.749,
+			"process_min_ms": 0.55,
+			"process_ms": 0.55,
+			"process_p95_ms": 1.719
+		},
+		"driving_throttle": {
+			"mem_mb": 143.377777099609,
+			"nodes": 514,
+			"objects": 3271,
+			"physics_ms": 0.639,
+			"process_min_ms": 0.55,
+			"process_ms": 1.205,
+			"process_p95_ms": 2.07
+		},
+		"menu": {
+			"mem_mb": 107.766280174255,
+			"nodes": 631,
+			"objects": 3323,
+			"physics_ms": 0.081,
+			"process_min_ms": 0.462,
+			"process_ms": 0.462,
+			"process_p95_ms": 12.076
+		},
+		"paused": {
+			"mem_mb": 143.670787811279,
+			"nodes": 514,
+			"objects": 3274,
+			"physics_ms": 0.613,
+			"process_min_ms": 1.205,
+			"process_ms": 3.772,
+			"process_p95_ms": 3.772
+		}
+	}
+}

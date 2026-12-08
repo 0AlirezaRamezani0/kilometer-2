@@ -65,10 +65,11 @@ card 9.3/9.6/5.6/10.0:1 · outline 3.1:1 (non-text ≥ 3) · focus ring vs card 
 
 ## 3. Typography
 
-Families: **Estedad** (OFL) Regular/Medium/Bold/Black for Persian; **Changa ExtraBold** (OFL)
-for Latin instrument numerals only. Sizes are canvas px at 100 % UI scale (base canvas
-1280×720). On a ~6" landscape phone one canvas px ≈ 0.55 pt, so the handheld default UI scale
-(120 %) brings body text to ≈ 11 pt (Apple games guidance: aim 17 pt, never below 11 pt).
+Families: **Estedad** (OFL) for display, headings and buttons; **Vazirmatn Medium** (OFL)
+for body and captions with an Estedad Medium fallback; **Changa ExtraBold** (OFL) for Latin
+instrument numerals only. Sizes below are logical canvas pixels at 100% UI scale (base canvas
+1280×720), not physical points. Final rendered pixels depend on window size, aspect ratio,
+UI scale and display density; physical legibility requires device testing.
 
 | Style | Variation | Font | Size | Line spacing |
 |---|---|---|---|---|
@@ -76,10 +77,10 @@ for Latin instrument numerals only. Sizes are canvas px at 100 % UI scale (base 
 | Headline | `HeadlineLabel` | Black | 30 | 0 |
 | Title | `TitleLabel` | Bold | 22 | +2 |
 | Section | `SectionLabel` | Bold | 19 | +2 |
-| Body large | `BodyLargeLabel` | Medium | 19 | +6 |
-| Body | `BodyLabel` / `BodyMutedLabel` | Medium | 17 | +6 (≈1.5× leading) |
+| Body large | `BodyLargeLabel` | Vazirmatn Medium | 19 | +6 |
+| Body | `BodyLabel` / `BodyMutedLabel` | Vazirmatn Medium | 17 | +6 |
 | Label | `LabelStrong` / `ValueLabel` | Bold | 16 | +2 |
-| Caption (minimum) | `CaptionLabel`, `OverlineLabel` | Medium/Bold | 15 | +3 |
+| Caption (minimum) | `CaptionLabel`, `OverlineLabel` | Vazirmatn Medium / Estedad Bold | 15 | +3 |
 | Numerals | `NumericLabel` | Changa XB | 22–60 | — |
 
 Rules: never below 15 px; no negative tracking (Persian joins); every Persian label is
@@ -97,10 +98,7 @@ thousands «٬», percent «٪»).
 - Shape scale: `RADIUS_XS/SM/MD/LG/XL/FULL` = 6, 10, 14, 20, 28, 999.
 - Elevation: tonal surfaces first; shadows only for floating layers (cards 0, glass 24 px,
   sheets 32 px, dialogs 40 px) plus a scrim (`COLOR_SCRIM`, 72 %) behind modals.
-- Adaptive layout: logical canvas = window ÷ UI scale. Layout classes in the showroom:
-  LANDSCAPE (aspect ≥ 1.25), SQUARE (0.85–1.25), PORTRAIT (< 0.85); "narrow" < 980 px wide
-  (icon-only app-bar buttons), "short" < 600 px tall (tighter dock, smaller display type).
-  Settings rows reflow below 500 px panel width (sliders stack; switches stay inline).
+- Adaptive layout: logical canvas follows the project's canvas-item stretch and UI scale. Android is locked to landscape; the showroom uses one landscape composition. "Narrow" < 980 logical px (icon-only app-bar buttons), "short" < 600 logical px (tighter dock). Settings rows reflow below 500 logical px panel width. In the **main-menu** settings host, rendered-height-aware width and controls improve readability in short windows; below 300 rendered px, secondary headings/descriptions are hidden while their control descriptions remain in accessibility metadata. This is a constrained trade-off; use a taller window to see all explanatory copy and verify touch/screen-reader behavior on a real device. Pause settings retains its prior layout.
 - RTL rule: anchored containers stay LTR so anchors are literal; only text containers are RTL
   (v0.1-b1 put RTL on anchored nodes, which mirrored the showroom card and the pause drawer to
   the wrong side — audit A-10). Thumb controls are not mirrored (ergonomics).
@@ -164,7 +162,9 @@ a specific action label, and focus on the safe choice.
   3 px white focus ring distinct from hover and selection; Esc/B always backs out; LB/RB/Q/E
   page tabs and cars spatially (left input → item on the left).
 - XAG 114 context: structured help per device; settings carry descriptions; prompts match the
-  active device; graphics tiers explain their cost.
+  active device; graphics tiers explain their cost. On very short main-menu windows secondary
+  descriptions are not visually displayed; they remain accessibility metadata, whose actual
+  screen-reader behavior still needs device validation.
 - XAG 115 destructive actions: quit (menu + pause), restart and leave confirm first.
 - XAG 117 distractions: reduced-motion option.
 - Screen readers (Godot 4.7 AccessKit): controls carry `accessibility_name`/`description`.

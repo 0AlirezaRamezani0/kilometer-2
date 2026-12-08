@@ -179,7 +179,7 @@ func _layout_labels() -> void:
 	speed_label.add_theme_font_size_override("font_size", big)
 	speed_label.size = Vector2(r * 1.0, big * 1.2)
 	speed_label.position = Vector2(sc.x - r * 0.5, sc.y + r * 0.30 - big * 0.6)
-	var usz := int(maxf(12.0, r * 0.13))
+	var usz := int(maxf(13.0, r * 0.13))
 	unit_label.add_theme_font_size_override("font_size", usz)
 	unit_label.size = Vector2(r * 1.4, usz * 1.6)
 	unit_label.position = Vector2(sc.x - r * 0.7, sc.y + r * 0.56)
@@ -206,13 +206,13 @@ func _draw_dial(c: Vector2, r: float, value: float, vmax: float, major_step: flo
 		label_div: float, red_from: float, caption: String, digital: bool) -> void:
 	# Face: dark translucent disc for contrast over the track (round, so no
 	# boxed plate — B9.1), with a hairline rim.
-	draw_circle(c, r, Color(UiTheme.COLOR_SURFACE, 0.78))
-	draw_arc(c, r - 1.0, 0.0, TAU, 72, Color(1, 1, 1, 0.14), 1.5, true)
+	draw_circle(c, r, Color(UiTheme.COLOR_SURFACE, 0.84))
+	draw_arc(c, r - 1.0, 0.0, TAU, 72, Color(UiTheme.COLOR_OUTLINE, 0.45), 1.5, true)
 	var arc_r := r * 0.86
 	var a0 := deg_to_rad(DIAL_START_DEG)
 	var a1 := deg_to_rad(DIAL_START_DEG + DIAL_SWEEP_DEG)
 	var track_w := maxf(3.0, r * 0.07)
-	draw_arc(c, arc_r, a0, a1, 64, Color(1, 1, 1, 0.10), track_w, true)
+	draw_arc(c, arc_r, a0, a1, 64, Color(UiTheme.COLOR_SURFACE_BRIGHT, 0.85), track_w, true)
 	if red_from > 0.0 and red_from < vmax:
 		draw_arc(c, arc_r, _angle(red_from, vmax), a1, 24, Color(UiTheme.COLOR_ERROR, 0.85), track_w, true)
 	# Live value arc (the "fill" reads faster than the needle alone).
@@ -230,13 +230,13 @@ func _draw_dial(c: Vector2, r: float, value: float, vmax: float, major_step: flo
 		var is_major := absf(fmod(v, major_step)) < 0.001 or absf(fmod(v, major_step) - major_step) < 0.001
 		var t_in := arc_r - track_w * 0.5 - (r * 0.12 if is_major else r * 0.06)
 		var t_out := arc_r - track_w * 0.5 - 2.0
-		var tick_col := Color(UiTheme.COLOR_ERROR, 0.95) if (red_from > 0.0 and v >= red_from) else Color(1, 1, 1, 0.75 if is_major else 0.35)
+		var tick_col := Color(UiTheme.COLOR_ERROR, 0.95) if (red_from > 0.0 and v >= red_from) else Color(UiTheme.COLOR_ON_SURFACE, 0.80 if is_major else 0.38)
 		draw_line(c + dir * t_in, c + dir * t_out, tick_col, 2.0 if is_major else 1.2, true)
 		if is_major and _font_num != null:
 			var txt := str(int(round(v / label_div)))
 			var ts := _font_num.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz)
 			var p := c + dir * (t_in - r * 0.13) - Vector2(ts.x * 0.5, -ts.y * 0.32)
-			draw_string(_font_num, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color(1, 1, 1, 0.85))
+			draw_string(_font_num, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color(UiTheme.COLOR_ON_SURFACE, 0.88))
 	# Digital readout / caption inside the dial.
 	if digital and _font_num != null:
 		var spd := str(int(round(value)))
@@ -244,9 +244,14 @@ func _draw_dial(c: Vector2, r: float, value: float, vmax: float, major_step: flo
 		var ss := _font_num.get_string_size(spd, HORIZONTAL_ALIGNMENT_LEFT, -1, big)
 		draw_string(_font_num, Vector2(c.x - ss.x * 0.5, c.y + r * 0.40), spd, HORIZONTAL_ALIGNMENT_LEFT, -1, big, UiTheme.COLOR_ON_SURFACE)
 	if _font_med != null and not caption.is_empty():
-		var csz := int(maxf(10.0, r * 0.13))
-		var cs := _font_med.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, csz)
-		draw_string(_font_med, Vector2(c.x - cs.x * 0.5, c.y + r * (0.62 if digital else 0.50)), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, csz, UiTheme.COLOR_ON_SURFACE_VARIANT)
+		# TextLine with RTL direction shapes «دور ×۱۰۰۰» as one Persian run;
+		# raw draw_string(LTR) scrambled the numeral/unit order on the tach.
+		var csz := int(maxf(12.0, r * 0.14))
+		var tl := TextLine.new()
+		tl.direction = TextServer.DIRECTION_RTL
+		tl.add_string(caption, _font_med, csz)
+		var cs := tl.get_size()
+		tl.draw(get_canvas_item(), Vector2(c.x - cs.x * 0.5, c.y + r * (0.62 if digital else 0.50)), UiTheme.COLOR_ON_SURFACE_VARIANT)
 	# Needle: tapered vermilion blade + hub.
 	var nd := Vector2(cos(va), sin(va))
 	var nn := Vector2(-nd.y, nd.x)
@@ -264,12 +269,12 @@ func _draw_lamp(center: Vector2, rad: float, icon: String, on: bool, col: Color)
 	else:
 		# Dark base so an inactive lamp still reads over a bright car body.
 		draw_circle(center, rad, Color(UiTheme.COLOR_SURFACE, 0.78))
-		draw_arc(center, rad - 1.0, 0.0, TAU, 28, Color(1, 1, 1, 0.30), 1.5, true)
+		draw_arc(center, rad - 1.0, 0.0, TAU, 28, Color(UiTheme.COLOR_ON_SURFACE, 0.30), 1.5, true)
 	var tex := UiIcon.texture(icon, 48)
 	if tex != null:
 		var s := rad * 1.3
 		draw_texture_rect(tex, Rect2(center - Vector2(s, s) * 0.5, Vector2(s, s)), false,
-			Color(0.05, 0.06, 0.08, 1.0) if on else Color(1, 1, 1, 0.38))
+			UiTheme.COLOR_ON_ACCENT if on else Color(UiTheme.COLOR_ON_SURFACE, 0.38))
 
 
 func _draw() -> void:
@@ -343,7 +348,7 @@ func _draw() -> void:
 	if by + bar_h < h:
 		var thr_rect := Rect2(Vector2(gx + 2.0, by), Vector2(bar_w, bar_h))
 		var brk_rect := Rect2(Vector2(gx - 2.0 - bar_w, by), Vector2(bar_w, bar_h))
-		draw_rect(thr_rect, Color(1, 1, 1, 0.12))
-		draw_rect(brk_rect, Color(1, 1, 1, 0.12))
+		draw_rect(thr_rect, UiTheme.COLOR_SURFACE_BRIGHT)
+		draw_rect(brk_rect, UiTheme.COLOR_SURFACE_BRIGHT)
 		draw_rect(Rect2(thr_rect.position, Vector2(bar_w * throttle_ratio, bar_h)), UiTheme.COLOR_THROTTLE)
 		draw_rect(Rect2(Vector2(brk_rect.end.x - bar_w * brake_ratio, by), Vector2(bar_w * brake_ratio, bar_h)), UiTheme.COLOR_BRAKE)

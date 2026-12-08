@@ -73,7 +73,7 @@ func _read_request() -> void:
 func _build_ui() -> void:
 	var bg := ColorRect.new()
 	bg.name = "Stage"
-	bg.color = Color("#050608")
+	bg.color = UiTheme.COLOR_BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
@@ -95,9 +95,12 @@ func _build_ui() -> void:
 	_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var g := Gradient.new()
-	g.set_color(0, Color(0.02, 0.024, 0.031, 0.0))
-	g.set_color(1, Color(0.02, 0.024, 0.031, 0.92))
-	g.add_point(0.62, Color(0.02, 0.024, 0.031, 0.0))
+	# Top veil keeps the white logotype legible even over a white car roof;
+	# bottom veil anchors the progress rule.
+	g.set_color(0, Color(UiTheme.COLOR_BG, 0.58))
+	g.set_color(1, Color(UiTheme.COLOR_BG, 0.94))
+	g.add_point(0.24, Color(UiTheme.COLOR_BG, 0.0))
+	g.add_point(0.55, Color(UiTheme.COLOR_BG, 0.0))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.width = 16
@@ -117,13 +120,13 @@ func _build_ui() -> void:
 
 	_rule_bg = ColorRect.new()
 	_rule_bg.name = "ProgressTrack"
-	_rule_bg.color = Color(1.0, 1.0, 1.0, 0.14)
+	_rule_bg.color = Color(UiTheme.COLOR_OUTLINE, 0.45)
 	_rule_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rule_bg)
 
 	_rule = ColorRect.new()
 	_rule.name = "ProgressRule"
-	_rule.color = Color("#FF4B2E")
+	_rule.color = UiTheme.COLOR_PRIMARY
 	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rule)
 
@@ -260,7 +263,10 @@ func _process(delta: float) -> void:
 	else:
 		_target_progress = maxf(_target_progress, lerpf(INITIAL_PROGRESS, LOAD_MAX_PROGRESS, frac))
 
-	_display_progress = lerpf(_display_progress, _target_progress, clampf(delta * PROGRESS_SMOOTH_SPEED, 0.05, 1.0))
+	if SettingsManager.reduce_motion:
+		_display_progress = _target_progress
+	else:
+		_display_progress = lerpf(_display_progress, _target_progress, clampf(delta * PROGRESS_SMOOTH_SPEED, 0.05, 1.0))
 	_apply_progress()
 
 	if all_loaded and elapsed >= MIN_DISPLAY_SECONDS and _display_progress >= 0.96:

@@ -1,0 +1,961 @@
+{
+	"engine": {
+		"error_count": 0,
+		"errors": [],
+		"warning_count": 0,
+		"warnings": []
+	},
+	"reports": {
+		"sport_pride": {
+			"catalog": {
+				"default_paint": "(0.95, 0.95, 0.96, 1.0)",
+				"engine_force_n": 2650.0,
+				"id": "sport_pride",
+				"mass_kg": 950.0,
+				"name_en": "Sport Pride (Tuned)",
+				"name_fa": "پراید اسپرت",
+				"short_fa": "پراید اسپرت",
+				"showcase_scene": "res://scenes/vehicle/saipa_pride_showcase.tscn",
+				"top_speed_kmh": 165.0,
+				"vehicle_scene": "res://scenes/vehicle/saipa_pride_vehicle.tscn",
+				"visual_scene": "res://scenes/vehicle/saipa_pride_visual.tscn",
+				"wheel_radius_m": 0.3032,
+				"wheelbase_m": 2.6693
+			},
+			"checks": {
+				"contact_shadow": {
+					"expect_len": 3.069695,
+					"local_y": 0.0549999997019768,
+					"size": [
+						2.5984001159668,
+						5.19199991226196
+					],
+					"visible": true
+				},
+				"headlights": {
+					"aimed_forward": 2,
+					"inside_body": 2,
+					"spot_count": 2
+				},
+				"lod0_culled": [
+					"BatchedTinyDetails(12m)",
+					"temperature(22m)",
+					"tahook(22m)",
+					"speedook(22m)",
+					"radio(22m)",
+					"jp(22m)",
+					"f_gas_ax=-7(22m)",
+					"f_brake_ax=-15(22m)",
+					"engine1(22m)",
+					"dvorleft(22m)",
+					"dvorright(22m)"
+				],
+				"lowest_visual_y": -0.000625878572463989,
+				"mesh_names": [
+					"ContactShadow",
+					"SportPrideWheelMesh",
+					"SportPrideWheelMesh",
+					"SportPrideWheelMesh",
+					"SportPrideWheelMesh",
+					"BatchedTinyDetails",
+					"BatchedInteriorAndGlass",
+					"BatchedExteriorShell",
+					"windscreen_ok",
+					"underbody",
+					"f_steer=0_5",
+					"temperature",
+					"tahook",
+					"speedook",
+					"seat",
+					"rol",
+					"radio",
+					"jp",
+					"interior_e",
+					"interior_e_2",
+					"f_gas_ax=-7",
+					"f_brake_ax=-15",
+					"frr",
+					"f_shake_mu=0_3",
+					"engine1",
+					"dvorleft",
+					"dvorright",
+					"door_rr_ok",
+					"door_rf_ok",
+					"door_lr_ok",
+					"door_lf_ok",
+					"chassis",
+					"f_shake_mu_x=0_6",
+					"bump_rear_ok",
+					"bump_front_ok",
+					"boot_ok",
+					"bonnet_ok"
+				],
+				"meshes": 37,
+				"rest": {
+					"body_y": -0.0000274181365966797,
+					"contacts": 4,
+					"speed_kmh": 0.000000321866463082188
+				},
+				"steer": {
+					"front_delta_rad": 0.441782850088202,
+					"rear_delta_rad": 0.0000049359146032657
+				},
+				"wheel_pivots": [
+					{
+						"dy_m": 0.0298066735267639,
+						"lateral_drift_m": 0.000000238418579101562,
+						"physics_local": [
+							0.885529935359955,
+							0.272103637456894,
+							1.43837988376617
+						],
+						"slot": 0,
+						"visual_local": [
+							0.885529935359955,
+							0.301910310983658,
+							1.4383796453476
+						]
+					},
+					{
+						"dy_m": 0.0297336876392365,
+						"lateral_drift_m": 0.000000238418579101562,
+						"physics_local": [
+							-0.889870047569275,
+							0.27200174331665,
+							1.43837988376617
+						],
+						"slot": 1,
+						"visual_local": [
+							-0.889870047569275,
+							0.301735430955887,
+							1.4383796453476
+						]
+					},
+					{
+						"dy_m": 0.0308952033519745,
+						"lateral_drift_m": 0.0,
+						"physics_local": [
+							0.902350008487701,
+							0.273622870445251,
+							-1.23091995716095
+						],
+						"slot": 2,
+						"visual_local": [
+							0.902350008487701,
+							0.304518073797226,
+							-1.23091995716095
+						]
+					},
+					{
+						"dy_m": 0.0308209657669067,
+						"lateral_drift_m": 0.0,
+						"physics_local": [
+							-0.902350008487701,
+							0.273519307374954,
+							-1.23092007637024
+						],
+						"slot": 3,
+						"visual_local": [
+							-0.902350008487701,
+							0.304340273141861,
+							-1.23092007637024
+						]
+					}
+				],
+				"wheel_roll": [
+					{
+						"forward_component_m": 6.03397846221924,
+						"slot": 0
+					},
+					{
+						"forward_component_m": 6.03466463088989,
+						"slot": 1
+					},
+					{
+						"forward_component_m": 6.03396272659302,
+						"slot": 2
+					},
+					{
+						"forward_component_m": 6.03466176986694,
+						"slot": 3
+					}
+				]
+			},
+			"scene": "res://scenes/vehicle/saipa_pride_vehicle.tscn"
+		},
+		"veh_01_ikco_tara": {
+			"catalog": {
+				"default_paint": "(0.95, 0.95, 0.97, 1.0)",
+				"engine_force_n": 3350.0,
+				"id": "veh_01_ikco_tara",
+				"mass_kg": 1220.0,
+				"name_en": "IKCO Tara",
+				"name_fa": "ایران‌خودرو تارا",
+				"short_fa": "تارا",
+				"showcase_scene": "res://scenes/vehicle/veh_01_ikco_tara_showcase.tscn",
+				"top_speed_kmh": 190.0,
+				"vehicle_scene": "res://scenes/vehicle/veh_01_ikco_tara_vehicle.tscn",
+				"visual_scene": "res://scenes/vehicle/veh_01_ikco_tara_visual.tscn",
+				"wheel_radius_m": 0.3364,
+				"wheelbase_m": 2.9031
+			},
+			"checks": {
+				"contact_shadow": {
+					"expect_len": 3.338565,
+					"local_y": 0.0549999997019768,
+					"size": [
+						2.5984001159668,
+						5.19199991226196
+					],
+					"visible": true
+				},
+				"headlights": {
+					"aimed_forward": 2,
+					"inside_body": 2,
+					"spot_count": 2
+				},
+				"lod0_culled": [
+					"BatchedTinyDetails(12m)",
+					"zir(22m)"
+				],
+				"lowest_visual_y": -0.000338584184646606,
+				"mesh_names": [
+					"ContactShadow",
+					"veh_01_ikco_tara_wheel_mesh",
+					"veh_01_ikco_tara_wheel_mesh",
+					"veh_01_ikco_tara_wheel_mesh",
+					"veh_01_ikco_tara_wheel_mesh",
+					"BatchedTinyDetails",
+					"BatchedInteriorAndGlass",
+					"BatchedExteriorShell",
+					"zir",
+					"int",
+					"door_rr",
+					"door_rf",
+					"door_lr",
+					"door_lf",
+					"Bump_rear_ok",
+					"Bump_font_ok",
+					"boot_ok",
+					"lenz",
+					"bonnet_ok",
+					"Body"
+				],
+				"meshes": 20,
+				"rest": {
+					"body_y": 0.0155074149370193,
+					"contacts": 4,
+					"speed_kmh": 0.00000192184822935815
+				},
+				"steer": {
+					"front_delta_rad": 0.440691230423909,
+					"rear_delta_rad": 0.0000107924090784195
+				},
+				"wheel_pivots": [
+					{
+						"dy_m": 0.0245366990566254,
+						"lateral_drift_m": 0.000000238418579101562,
+						"physics_local": [
+							0.826160073280334,
+							0.296989232301712,
+							1.51518023014069
+						],
+						"slot": 0,
+						"visual_local": [
+							0.826160073280334,
+							0.321525931358337,
+							1.51518046855927
+						]
+					},
+					{
+						"dy_m": 0.0245711505413055,
+						"lateral_drift_m": 0.000000238418579101562,
+						"physics_local": [
+							-0.825219929218292,
+							0.297036051750183,
+							1.5151801109314
+						],
+						"slot": 1,
+						"visual_local": [
+							-0.825219929218292,
+							0.321607202291489,
+							1.51518034934998
+						]
+					},
+					{
+						"dy_m": 0.02398881316185,
+						"lateral_drift_m": 0.000000266560078898692,
+						"physics_local": [
+							0.826179921627045,
+							0.296245932579041,
+							-1.38791000843048
+						],
+						"slot": 2,
+						"visual_local": [
+							0.826179802417755,
+							0.320234745740891,
+							-1.38791024684906
+						]
+					},
+					{
+						"dy_m": 0.0240233540534973,
+						"lateral_drift_m": 0.000000266560078898692,
+						"physics_local": [
+							-0.824800074100494,
+							0.296292752027512,
+							-1.38791012763977
+						],
+						"slot": 3,
+						"visual_local": [
+							-0.824800193309784,
+							0.320316106081009,
+							-1.38791036605835
+						]
+					}
+				],
+				"wheel_roll": [
+					{
+						"forward_component_m": 5.45364856719971,
+						"slot": 0
+					},
+					{
+						"forward_component_m": 5.45359992980957,
+						"slot": 1
+					},
+					{
+						"forward_component_m": 5.45363473892212,
+						"slot": 2
+					},
+					{
+						"forward_component_m": 5.45358753204346,
+						"slot": 3
+					}
+				]
+			},
+			"scene": "res://scenes/vehicle/veh_01_ikco_tara_vehicle.tscn"
+		},
+		"veh_02_megan": {
+			"catalog": {
+				"default_paint": "(0.76, 0.79, 0.84, 1.0)",
+				"engine_force_n": 3650.0,
+				"id": "veh_02_megan",
+				"mass_kg": 1315.0,
+				"name_en": "Renault Megan",
+				"name_fa": "رنو مگان",
+				"short_fa": "مگان",
+				"showcase_scene": "res://scenes/vehicle/veh_02_megan_showcase.tscn",
+				"top_speed_kmh": 195.0,
+				"vehicle_scene": "res://scenes/vehicle/veh_02_megan_vehicle.tscn",
+				"visual_scene": "res://scenes/vehicle/veh_02_megan_visual.tscn",
+				"wheel_radius_m": 0.3213,
+				"wheelbase_m": 2.7736
+			},
+			"checks": {
+				"contact_shadow": {
+					"expect_len": 3.18964,
+					"local_y": 0.0549999997019768,
+					"size": [
+						2.5984001159668,
+						5.19199991226196
+					],
+					"visible": true
+				},
+				"headlights": {
+					"aimed_forward": 2,
+					"inside_body": 2,
+					"spot_count": 2
+				},
+				"lod0_culled": [
+					"BatchedTinyDetails(12m)",
+					"jjjek(22m)",
+					"jjkekeeekk(22m)"
+				],
+				"lowest_visual_y": -0.00206959247589111,
+				"mesh_names": [
+					"ContactShadow",
+					"veh_02_megan_wheel_mesh",
+					"veh_02_megan_wheel_mesh",
+					"veh_02_megan_wheel_mesh",
+					"veh_02_megan_wheel_mesh",
+					"BatchedTinyDetails",
+					"BatchedInteriorAndGlass",
+					"BatchedExteriorShell",
+					"movsteer_0_5",
+					"interior",
+					"door_rr_ok",
+					"door_rf_ok",
+					"door_lr_ok",
+					"door_lf_ok",
+					"chassis",
+					"bumper_r_ok",
+					"jjjek",
+					"bumper_f_ok",
+					"jjkekeeekk",
+					"boot_ok",
+					"bonnet_ok",
+					"3d_L",
+					"3d-lights"
+				],
+				"meshes": 23,
+				"rest": {
+					"body_y": 0.0198154747486115,
+					"contacts": 4,
+					"speed_kmh": 0.00000238717052525317
+				},
+				"steer": {
+					"front_delta_rad": 0.439549986516134,
+					"rear_delta_rad": 0.0000487609995616367
+				},
+				"wheel_pivots": [
+					{
+						"dy_m": 0.0239370763301849,
+						"lateral_drift_m": 0.000000238418579101562,
+						"physics_local": [
+							0.808130085468292,
+							0.281477212905884,
+							1.36206996440887
+						],
+						"slot": 0,
+						"visual_local": [
+							0.808130085468292,
+							0.305414289236069,
+							1.36207020282745
+						]
+					},
+					{
+						"dy_m": 0.0239508450031281,
+						"lateral_drift_m": 0.0,
+						"physics_local": [
+							-0.807639956474304,
+							0.281496107578278,
+							1.36206996440887
+						],
+						"slot": 1,
+						"visual_local": [
+							-0.807639956474304,
+							0.305446952581406,
+							1.36206996440887
+						]
+					},
+					{
+						"dy_m": 0.0205514132976532,
+						"lateral_drift_m": 0.000000266560078898692,
+						"physics_local": [
+							0.808129966259003,
+							0.276827096939087,
+							-1.41158008575439
+						],
+						"slot": 2,
+						"visual_local": [
+							0.808129847049713,
+							0.29737851023674,
+							-1.41158032417297
+						]
+					},
+					{
+						"dy_m": 0.0205652415752411,
+						"lateral_drift_m": 0.000000266560078898692,
+						"physics_local": [
+							-0.807640075683594,
+							0.276845932006836,
+							-1.41158008575439
+						],
+						"slot": 3,
+						"visual_local": [
+							-0.807640194892883,
+							0.297411173582077,
+							-1.41158032417297
+						]
+					}
+				],
+				"wheel_roll": [
+					{
+						"forward_component_m": 5.67168664932251,
+						"slot": 0
+					},
+					{
+						"forward_component_m": 5.67162942886353,
+						"slot": 1
+					},
+					{
+						"forward_component_m": 5.67168521881104,
+						"slot": 2
+					},
+					{
+						"forward_component_m": 5.67162656784058,
+						"slot": 3
+					}
+				]
+			},
+			"scene": "res://scenes/vehicle/veh_02_megan_vehicle.tscn"
+		},
+		"veh_03_pride_132": {
+			"catalog": {
+				"default_paint": "(0.96, 0.96, 0.96, 1.0)",
+				"engine_force_n": 2550.0,
+				"id": "veh_03_pride_132",
+				"mass_kg": 935.0,
+				"name_en": "Saipa Pride 132",
+				"name_fa": "سایپا پراید ۱۳۲",
+				"short_fa": "پراید ۱۳۲",
+				"showcase_scene": "res://scenes/vehicle/veh_03_pride_132_showcase.tscn",
+				"top_speed_kmh": 160.0,
+				"vehicle_scene": "res://scenes/vehicle/veh_03_pride_132_vehicle.tscn",
+				"visual_scene": "res://scenes/vehicle/veh_03_pride_132_visual.tscn",
+				"wheel_radius_m": 0.3303,
+				"wheelbase_m": 2.6439
+			},
+			"checks": {
+				"contact_shadow": {
+					"expect_len": 3.040485,
+					"local_y": 0.0549999997019768,
+					"size": [
+						2.5984001159668,
+						5.19199991226196
+					],
+					"visible": true
+				},
+				"headlights": {
+					"aimed_forward": 2,
+					"inside_body": 2,
+					"spot_count": 2
+				},
+				"lod0_culled": [
+					"BatchedTinyDetails(12m)",
+					"rngom(22m)",
+					"f_shake(22m)",
+					"f_fan_001(22m)",
+					"f_fan(22m)",
+					"Extra(22m)"
+				],
+				"lowest_visual_y": -0.00117895007133484,
+				"mesh_names": [
+					"ContactShadow",
+					"veh_03_pride_132_wheel_mesh",
+					"veh_03_pride_132_wheel_mesh",
+					"veh_03_pride_132_wheel_mesh",
+					"veh_03_pride_132_wheel_mesh",
+					"BatchedTinyDetails",
+					"BatchedInteriorAndGlass",
+					"BatchedExteriorShell",
+					"lights",
+					"interior01",
+					"movsteer_0_5",
+					"rngom",
+					"f_shake",
+					"f_fan_001",
+					"f_fan",
+					"lightlod",
+					"glass",
+					"Extra",
+					"door_rr_ok",
+					"door_rf_ok",
+					"door_lr_ok",
+					"door_lf_ok",
+					"bump_rear_ok",
+					"bump_front_ok",
+					"boot_ok",
+					"bonnet_ok",
+					"Bodyshell",
+					"3D_R",
+					"3D_L",
+					"chassis",
+					"Bodyshell_001"
+				],
+				"meshes": 31,
+				"rest": {
+					"body_y": -0.00198015570640564,
+					"contacts": 4,
+					"speed_kmh": 0.00000147299393802314
+				},
+				"steer": {
+					"front_delta_rad": 0.442692198557438,
+					"rear_delta_rad": 0.0000175082765281331
+				},
+				"wheel_pivots": [
+					{
+						"dy_m": 0.0304450392723083,
+						"lateral_drift_m": 0.000000238418579101562,
+						"physics_local": [
+							0.759429931640625,
+							0.299105823040009,
+							1.43660962581635
+						],
+						"slot": 0,
+						"visual_local": [
+							0.759429931640625,
+							0.329550862312317,
+							1.43660938739777
+						]
+					},
+					{
+						"dy_m": 0.0309323668479919,
+						"lateral_drift_m": 0.000000491512480493839,
+						"physics_local": [
+							-0.748999953269958,
+							0.299770087003708,
+							1.43660974502563
+						],
+						"slot": 1,
+						"visual_local": [
+							-0.748999834060669,
+							0.3307024538517,
+							1.43660926818848
+						]
+					},
+					{
+						"dy_m": 0.0321189165115356,
+						"lateral_drift_m": 0.000000266560078898692,
+						"physics_local": [
+							0.759739935398102,
+							0.301387757062912,
+							-1.2072502374649
+						],
+						"slot": 2,
+						"visual_local": [
+							0.759739816188812,
+							0.333506673574448,
+							-1.20725047588348
+						]
+					},
+					{
+						"dy_m": 0.0326060354709625,
+						"lateral_drift_m": 0.000000238418579101562,
+						"physics_local": [
+							-0.748669981956482,
+							0.302051991224289,
+							-1.2072502374649
+						],
+						"slot": 3,
+						"visual_local": [
+							-0.748669981956482,
+							0.334658026695251,
+							-1.20725047588348
+						]
+					}
+				],
+				"wheel_roll": [
+					{
+						"forward_component_m": 5.41581773757935,
+						"slot": 0
+					},
+					{
+						"forward_component_m": 5.41493701934814,
+						"slot": 1
+					},
+					{
+						"forward_component_m": 5.41577005386353,
+						"slot": 2
+					},
+					{
+						"forward_component_m": 5.41489028930664,
+						"slot": 3
+					}
+				]
+			},
+			"scene": "res://scenes/vehicle/veh_03_pride_132_vehicle.tscn"
+		},
+		"veh_04_quick": {
+			"catalog": {
+				"default_paint": "(0.84, 0.14, 0.16, 1.0)",
+				"engine_force_n": 2880.0,
+				"id": "veh_04_quick",
+				"mass_kg": 1065.0,
+				"name_en": "Saipa Quick",
+				"name_fa": "سایپا کوییک",
+				"short_fa": "کوییک",
+				"showcase_scene": "res://scenes/vehicle/veh_04_quick_showcase.tscn",
+				"top_speed_kmh": 170.0,
+				"vehicle_scene": "res://scenes/vehicle/veh_04_quick_vehicle.tscn",
+				"visual_scene": "res://scenes/vehicle/veh_04_quick_visual.tscn",
+				"wheel_radius_m": 0.3173,
+				"wheelbase_m": 2.7849
+			},
+			"checks": {
+				"contact_shadow": {
+					"expect_len": 3.202635,
+					"local_y": 0.0549999997019768,
+					"size": [
+						2.5984001159668,
+						5.19199991226196
+					],
+					"visible": true
+				},
+				"headlights": {
+					"aimed_forward": 2,
+					"inside_body": 2,
+					"spot_count": 2
+				},
+				"lod0_culled": [],
+				"lowest_visual_y": -0.00174027681350708,
+				"mesh_names": [
+					"ContactShadow",
+					"veh_04_quick_wheel_mesh",
+					"veh_04_quick_wheel_mesh",
+					"veh_04_quick_wheel_mesh",
+					"veh_04_quick_wheel_mesh",
+					"BatchedInteriorAndGlass",
+					"BatchedExteriorShell",
+					"movsteer_1",
+					"rear_bump_ok",
+					"front_bump_ok",
+					"door_rr_ok",
+					"door_rf_ok",
+					"door_lr_ok",
+					"door_lf_ok",
+					"Dashbord",
+					"boot_ok",
+					"bonnet_ok",
+					"Body",
+					"3D light",
+					"2",
+					"1"
+				],
+				"meshes": 21,
+				"rest": {
+					"body_y": 0.00760191679000854,
+					"contacts": 4,
+					"speed_kmh": 0.00000168264567719234
+				},
+				"steer": {
+					"front_delta_rad": 0.442814111709595,
+					"rear_delta_rad": 0.0000284353839319351
+				},
+				"wheel_pivots": [
+					{
+						"dy_m": 0.0281836092472076,
+						"lateral_drift_m": 0.000000266560078898692,
+						"physics_local": [
+							0.813400030136108,
+							0.283442437648773,
+							1.43787002563477
+						],
+						"slot": 0,
+						"visual_local": [
+							0.813400149345398,
+							0.311626046895981,
+							1.43787026405334
+						]
+					},
+					{
+						"dy_m": 0.0279803276062012,
+						"lateral_drift_m": 0.000000266560078898692,
+						"physics_local": [
+							-0.819360017776489,
+							0.283162355422974,
+							1.43787002563477
+						],
+						"slot": 1,
+						"visual_local": [
+							-0.8193598985672,
+							0.311142683029175,
+							1.43787026405334
+						]
+					},
+					{
+						"dy_m": 0.0268095731735229,
+						"lateral_drift_m": 0.000000119209289550781,
+						"physics_local": [
+							0.813390016555786,
+							0.281548738479614,
+							-1.34704995155334
+						],
+						"slot": 2,
+						"visual_local": [
+							0.813390135765076,
+							0.308358311653137,
+							-1.34704995155334
+						]
+					},
+					{
+						"dy_m": 0.0266062915325165,
+						"lateral_drift_m": 0.0,
+						"physics_local": [
+							-0.819360017776489,
+							0.28126859664917,
+							-1.34704995155334
+						],
+						"slot": 3,
+						"visual_local": [
+							-0.819360017776489,
+							0.307874888181686,
+							-1.34704995155334
+						]
+					}
+				],
+				"wheel_roll": [
+					{
+						"forward_component_m": 5.45639228820801,
+						"slot": 0
+					},
+					{
+						"forward_component_m": 5.4570894241333,
+						"slot": 1
+					},
+					{
+						"forward_component_m": 5.45638704299927,
+						"slot": 2
+					},
+					{
+						"forward_component_m": 5.4570837020874,
+						"slot": 3
+					}
+				]
+			},
+			"scene": "res://scenes/vehicle/veh_04_quick_vehicle.tscn"
+		},
+		"veh_05_samand_ef7": {
+			"catalog": {
+				"default_paint": "(0.95, 0.95, 0.96, 1.0)",
+				"engine_force_n": 3450.0,
+				"id": "veh_05_samand_ef7",
+				"mass_kg": 1240.0,
+				"name_en": "IKCO Samand EF7",
+				"name_fa": "سمند EF7",
+				"short_fa": "سمند EF7",
+				"showcase_scene": "res://scenes/vehicle/veh_05_samand_ef7_showcase.tscn",
+				"top_speed_kmh": 188.0,
+				"vehicle_scene": "res://scenes/vehicle/veh_05_samand_ef7_vehicle.tscn",
+				"visual_scene": "res://scenes/vehicle/veh_05_samand_ef7_visual.tscn",
+				"wheel_radius_m": 0.2931,
+				"wheelbase_m": 2.6703
+			},
+			"checks": {
+				"contact_shadow": {
+					"expect_len": 3.070845,
+					"local_y": 0.0549999997019768,
+					"size": [
+						2.5984001159668,
+						5.19199991226196
+					],
+					"visible": true
+				},
+				"headlights": {
+					"aimed_forward": 2,
+					"inside_body": 2,
+					"spot_count": 2
+				},
+				"lod0_culled": [
+					"BatchedTinyDetails(12m)",
+					"motor(22m)",
+					"kaf(22m)"
+				],
+				"lowest_visual_y": 0.0044407844543457,
+				"mesh_names": [
+					"ContactShadow",
+					"veh_05_samand_ef7_wheel_mesh",
+					"veh_05_samand_ef7_wheel_mesh",
+					"veh_05_samand_ef7_wheel_mesh",
+					"veh_05_samand_ef7_wheel_mesh",
+					"BatchedTinyDetails",
+					"BatchedInteriorAndGlass",
+					"BatchedExteriorShell",
+					"motor",
+					"kaf",
+					"door_rr",
+					"door_rf",
+					"door_lr",
+					"door_lf",
+					"Dashboard",
+					"bump_rear",
+					"e",
+					"boot",
+					"bonnet",
+					"badane",
+					"3d-light"
+				],
+				"meshes": 21,
+				"rest": {
+					"body_y": 0.0173138380050659,
+					"contacts": 4,
+					"speed_kmh": 0.000005015608485337
+				},
+				"steer": {
+					"front_delta_rad": 0.439823214207784,
+					"rear_delta_rad": 0.0000209808349609375
+				},
+				"wheel_pivots": [
+					{
+						"dy_m": 0.0231471359729767,
+						"lateral_drift_m": 0.000000238418579101562,
+						"physics_local": [
+							0.777250051498413,
+							0.253023952245712,
+							1.39348006248474
+						],
+						"slot": 0,
+						"visual_local": [
+							0.777250289916992,
+							0.276171088218689,
+							1.39348006248474
+						]
+					},
+					{
+						"dy_m": 0.0236112177371979,
+						"lateral_drift_m": 0.0,
+						"physics_local": [
+							-0.758970081806183,
+							0.253678023815155,
+							1.39348006248474
+						],
+						"slot": 1,
+						"visual_local": [
+							-0.758970081806183,
+							0.277289241552353,
+							1.39348006248474
+						]
+					},
+					{
+						"dy_m": 0.0223895609378815,
+						"lateral_drift_m": 0.000000119209289550781,
+						"physics_local": [
+							0.782190024852753,
+							0.251956194639206,
+							-1.27687001228333
+						],
+						"slot": 2,
+						"visual_local": [
+							0.782190144062042,
+							0.274345755577087,
+							-1.27687001228333
+						]
+					},
+					{
+						"dy_m": 0.0228586792945862,
+						"lateral_drift_m": 0.000000119209289550781,
+						"physics_local": [
+							-0.770960092544556,
+							0.252617537975311,
+							-1.27687001228333
+						],
+						"slot": 3,
+						"visual_local": [
+							-0.770960211753845,
+							0.275476217269897,
+							-1.27687001228333
+						]
+					}
+				],
+				"wheel_roll": [
+					{
+						"forward_component_m": 6.13941097259521,
+						"slot": 0
+					},
+					{
+						"forward_component_m": 6.13754749298096,
+						"slot": 1
+					},
+					{
+						"forward_component_m": 6.13940668106079,
+						"slot": 2
+					},
+					{
+						"forward_component_m": 6.13752222061157,
+						"slot": 3
+					}
+				]
+			},
+			"scene": "res://scenes/vehicle/veh_05_samand_ef7_vehicle.tscn"
+		}
+	}
+}

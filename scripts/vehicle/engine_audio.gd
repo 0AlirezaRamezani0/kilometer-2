@@ -21,15 +21,15 @@ const STREAM_PATHS: Array[String] = [
 	"res://assets/audio/engine/engine_sport_pride.ogg",
 	"res://assets/audio/engine/engine_tara.ogg",
 	"res://assets/audio/engine/engine_megan.ogg",
-	"res://assets/audio/engine/engine_pride132.ogg",
-	"res://assets/audio/engine/engine_quick.ogg",
 	"res://assets/audio/engine/engine_samand.ogg",
+	"res://assets/audio/engine/engine_quick.ogg",
+	"res://assets/audio/engine/engine_pride132.ogg",
 ]
 ## Per-car pitch anchor: combined with each recording's own dominant
 ## frequency this keeps the six cars measurably distinct at equal RPM.
-const BASE_PITCH: Array[float] = [1.06, 1.00, 0.85, 1.12, 0.97, 1.00]
+const BASE_PITCH: Array[float] = [1.06, 1.00, 0.85, 1.01, 0.97, 1.08]
 ## Per-car exhaust sub warmth scale (sporty / heavier sedans get slightly deeper body).
-const SUB_GAIN: Array[float] = [0.34, 0.28, 0.32, 0.24, 0.26, 0.35]
+const SUB_GAIN: Array[float] = [0.34, 0.28, 0.32, 0.34, 0.29, 0.25]
 const LAYER_CAP: float = 0.63 # -4 dB per layer
 ## B8: hard per-frame pitch slew cap. In slow-render environments one
 ## _process can span many physics ticks; the exponential approach alone

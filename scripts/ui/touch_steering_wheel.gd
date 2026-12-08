@@ -103,13 +103,23 @@ func _grab_radius() -> float:
 	return minf(size.x, size.y) * 0.52
 
 
+## Visual wheel sits above a reserved caption strip so «بچرخانید» never
+## overlaps the rim and the outer glow ring never clips the control bounds.
+func _wheel_metrics() -> Dictionary:
+	var cap_h := clampf(size.y * 0.13, 16.0, 22.0) if size.y >= 110.0 else 0.0
+	var d := maxf(16.0, minf(size.x, size.y - cap_h))
+	var rim_w := clampf(d * 0.085, 8.0, 16.0)
+	var r_out := d * 0.5 - rim_w * 0.5 - maxf(3.0, d * 0.016)
+	return {"c": Vector2(size.x * 0.5, d * 0.5), "d": d, "r_out": r_out, "rim_w": rim_w}
+
+
 func _input(event: InputEvent) -> void:
 	if input_blocked or not is_visible_in_tree():
 		if _tracking_touch_id != -1 or _mouse_dragging:
 			reset_to_center()
 		return
 
-	var center := size * 0.5
+	var center: Vector2 = _wheel_metrics()["c"]
 	var hit_r := _grab_radius()
 
 	if event is InputEventScreenTouch:
@@ -159,31 +169,33 @@ func _apply_pointer_move(rel: Vector2) -> void:
 
 # ------------------------------------------------------------------- drawing
 func _draw() -> void:
-	var c := size * 0.5
-	var unit := minf(size.x, size.y)
-	var r_out := unit * 0.43            # outer rim centre-line radius
-	var rim_w := maxf(10.0, unit * 0.085) # rim thickness scales with the widget
+	var m := _wheel_metrics()
+	var c: Vector2 = m["c"]
+	var unit: float = m["d"]
+	var r_out: float = m["r_out"]
+	var rim_w: float = m["rim_w"]
 	var rot := deg_to_rad(_wheel_angle_deg)
 
 	var cyan := UiTheme.COLOR_ACCENT_SECONDARY
-	var verm := UiTheme.COLOR_ACCENT_PRIMARY
-	var steel := Color(0.82, 0.87, 0.94, 0.96)
-	var graphite := Color(0.12, 0.145, 0.19, 0.98)
+	var verm := UiTheme.COLOR_PRIMARY
+	var steel := Color(UiTheme.COLOR_ON_SURFACE, 0.94)
+	var graphite := UiTheme.COLOR_SURFACE_HIGHEST
+	var r_amb := r_out + rim_w * 0.5 + maxf(1.5, unit * 0.008)
 
-	# 1) Glass disc + ambient ring (the "touch zone" itself).
-	draw_circle(c, r_out + rim_w * 0.95, Color(0.035, 0.05, 0.075, 0.66))
-	draw_arc(c, r_out + rim_w * 0.95, 0.0, TAU, 64, Color(cyan, 0.20 + 0.30 * _glow), maxf(1.5, unit * 0.008), true)
+	# 1) Glass disc + ambient ring (strictly inside d/2 — never clipped).
+	draw_circle(c, r_amb, Color(UiTheme.COLOR_BG, 0.68))
+	draw_arc(c, r_amb, 0.0, TAU, 64, Color(cyan, 0.20 + 0.30 * _glow), maxf(1.5, unit * 0.008), true)
 
 	# 2) Steering travel arc: fills from 12 o'clock toward the active side.
 	var travel := absf(steer_value)
 	if travel > 0.002:
 		var span := deg_to_rad(78.0) * travel
 		var base := -PI * 0.5
-		var col := cyan if steer_value > 0.0 else Color(0.55, 0.78, 1.0, 1.0)
+		var col := cyan
 		if steer_value > 0.0:
-			draw_arc(c, r_out + rim_w * 0.95, base, base + span, 24, col, maxf(2.0, unit * 0.014), true)
+			draw_arc(c, r_amb, base, base + span, 24, col, maxf(2.0, unit * 0.012), true)
 		else:
-			draw_arc(c, r_out + rim_w * 0.95, base - span, base, 24, col, maxf(2.0, unit * 0.014), true)
+			draw_arc(c, r_amb, base - span, base, 24, col, maxf(2.0, unit * 0.012), true)
 
 	# 3) Rim base: dark charcoal torus, with specular top edge.
 	draw_arc(c, r_out, 0.0, TAU, 72, graphite, rim_w, true)
@@ -193,46 +205,47 @@ func _draw() -> void:
 	for sa in [0.0, PI, PI * 0.5]:
 		var a: float = float(sa) + rot
 		var p_end := c + Vector2(cos(a), sin(a)) * (r_out - rim_w * 0.42)
-		var spoke_col := steel if not is_equal_approx(float(sa), PI * 0.5) else Color(0.30, 0.34, 0.40, 0.98)
+		var spoke_col := steel if not is_equal_approx(float(sa), PI * 0.5) else UiTheme.COLOR_SURFACE_BRIGHT
 		draw_line(c, p_end, spoke_col, maxf(6.0, unit * 0.052), true)
-		# machined highlight on the spoke
 		draw_line(c, p_end, Color(1, 1, 1, 0.16), maxf(1.5, unit * 0.012), true)
 
-	# 5) Leather side grips (white leather at 9 and 3 o'clock) + grip stitches.
+	# 5) Leather side grips + grip stitches.
 	for base_a in [0.0, PI]:
 		var a0: float = float(base_a) + rot - 0.62
 		var a1: float = float(base_a) + rot + 0.62
-		draw_arc(c, r_out, a0, a1, 22, Color(0.93, 0.95, 0.98, 0.97), rim_w * 0.96, true)
-		# stitch line
-		draw_arc(c, r_out, a0 + 0.06, a1 - 0.06, 18, Color(0.45, 0.50, 0.58, 0.55), maxf(1.0, unit * 0.006), true)
+		draw_arc(c, r_out, a0, a1, 22, Color(UiTheme.COLOR_ON_SURFACE, 0.96), rim_w * 0.96, true)
+		draw_arc(c, r_out, a0 + 0.06, a1 - 0.06, 18, Color(UiTheme.COLOR_OUTLINE, 0.55), maxf(1.0, unit * 0.006), true)
 
-	# 6) Top-center racing marker (vermilion), rotates with the rim.
+	# 6) Top-center racing marker (V6 orange), rotates with the rim.
 	var top_a := -PI * 0.5 + rot
 	draw_arc(c, r_out, top_a - 0.10, top_a + 0.10, 10, verm, rim_w * 1.02, true)
-	draw_circle(c + Vector2(cos(top_a), sin(top_a)) * r_out, maxf(2.0, unit * 0.016), Color(1.0, 0.30, 0.24, 1.0))
+	draw_circle(c + Vector2(cos(top_a), sin(top_a)) * r_out, maxf(2.0, unit * 0.016), UiTheme.COLOR_ON_PRIMARY)
 
-	# 7) Hub: brushed plate, red hex bolts, K2 wordmark, live percentage.
-	var hub_r := r_out * 0.42
-	draw_circle(c, hub_r, Color(0.085, 0.105, 0.145, 0.99))
+	# 7) Hub: brushed plate, bolts, K2 wordmark / live percentage.
+	var hub_r := r_out * 0.44
+	draw_circle(c, hub_r, UiTheme.COLOR_SURFACE)
 	draw_arc(c, hub_r, 0.0, TAU, 40, Color(cyan, 0.35 + 0.35 * _glow), maxf(1.2, unit * 0.007), true)
 	for b_i in range(6):
 		var ba := rot + float(b_i) * TAU / 6.0
-		draw_circle(c + Vector2(cos(ba), sin(ba)) * (hub_r * 0.74), maxf(1.6, unit * 0.011), Color(0.86, 0.22, 0.20, 0.95))
+		draw_circle(c + Vector2(cos(ba), sin(ba)) * (hub_r * 0.74), maxf(1.6, unit * 0.011), UiTheme.COLOR_OUTLINE)
 
 	var held := _tracking_touch_id != -1 or _mouse_dragging
 	var pct := int(round(steer_value * 100.0))
 	_tl_hub.clear()
 	_tl_hub.direction = TextServer.DIRECTION_LTR
-	_tl_hub.add_string(("K2" if not held else "%d%%" % pct), _font_bold, int(maxf(13.0, unit * 0.085)))
+	_tl_hub.add_string(("K2" if not held else "%d%%" % pct), _font_bold, int(maxf(13.0, unit * 0.088)))
 	var tsz := _tl_hub.get_size()
 	_tl_hub.draw(get_canvas_item(), c - tsz * 0.5,
-		Color(0.90, 0.95, 1.0, 0.96) if not held else Color(cyan, 1.0))
+		UiTheme.COLOR_ON_SURFACE if not held else cyan)
 
-	# 8) «بکشید» affordance under the wheel, fades after first grab.
+	# 8) «بچرخانید» affordance in the reserved strip below the rim.
 	if _hint_alpha > 0.01 and _glow < 0.5:
 		_tl_pct.clear()
 		_tl_pct.direction = TextServer.DIRECTION_RTL
-		_tl_pct.add_string("بچرخانید", _font_reg, int(maxf(13.0, unit * 0.07)))
+		_tl_pct.add_string("بچرخانید", _font_reg, 13)
 		var hsz := _tl_pct.get_size()
-		_tl_pct.draw(get_canvas_item(), Vector2(c.x - hsz.x * 0.5, size.y - hsz.y * 1.05),
-			Color(0.92, 0.95, 1.0, 0.85 * _hint_alpha))
+		var strip_top := c.y + r_amb + 1.0
+		# TextLine.draw() takes the TOP-LEFT origin (unlike draw_string's baseline).
+		var top_y := strip_top + maxf(0.0, (size.y - strip_top - hsz.y) * 0.5)
+		_tl_pct.draw(get_canvas_item(), Vector2(c.x - hsz.x * 0.5, top_y),
+			Color(UiTheme.COLOR_ON_SURFACE, 0.88 * _hint_alpha))

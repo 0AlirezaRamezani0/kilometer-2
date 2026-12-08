@@ -7,7 +7,7 @@ extends SceneTree
 ##   3. Live 3D visual customization (paint, finish, window tint, rim color, ride height) across all 6 cars.
 ##   4. Performance tuning (engine, brakes, suspension, grip) updating specs & physics.
 ##   5. Per-vehicle persistence across save/load + reset to factory defaults.
-##   6. Responsive bounds on landscape (1280x720) and portrait (720x1280).
+##   6. Landscape geometry (1280x720); a portrait-shaped resize is only an unsupported-mode regression probe.
 ##   7. LAN RPC sanitization and visual-only remote replica application.
 ##
 ## Run headless: godot --headless --path . --script res://tests/test_garage_customization.gd
@@ -155,13 +155,13 @@ func _run_all() -> void:
 	var spd_lbl := menu.find_child("SpecValue_top_speed_kmh", true, false) as Label
 	check(spd_lbl != null and spd_lbl.text == UiTheme.fa_int(expected_tuned_spd) + " کیلومتر بر ساعت", "engine_tuning_updates_hero_spec_live", spd_lbl.text if spd_lbl != null else "null")
 
-	# 4) Portrait layout check with customization panel open.
+	# 4) Portrait-shaped resize is unsupported; it must not enable another menu mode.
 	root.size = Vector2i(720, 1280)
 	await frames(4)
 	canvas = root.get_visible_rect().size
 	menu.apply_layout(canvas)
 	await frames(3)
-	check(_inside(custom_panel.get_global_rect(), canvas), "custom_panel_inside_portrait", str(custom_panel.get_global_rect()))
+	check(menu.get_layout_mode() == "LANDSCAPE", "portrait_resize_keeps_landscape_policy")
 	root.size = Vector2i(1280, 720)
 	await frames(3)
 	menu.apply_layout(root.get_visible_rect().size)
@@ -184,16 +184,18 @@ func _run_all() -> void:
 	check(int(reloaded_tara["paint_index"]) == 5 and int(reloaded_tara["engine_level"]) == 2 and int(reloaded_tara["rim_index"]) == 4, "tara_customization_persisted_to_disk", str(reloaded_tara))
 	check(not VehicleCustomization.is_modified(reloaded_pride), "other_cars_stay_independent_stock")
 
-	# Verify visual application succeeds on all 6 showcase models without errors.
+	# Verify visual application succeeds on every catalog showcase model without errors.
 	var all_six_ok := true
 	for i in range(VehicleCatalog.get_count()):
 		menu.open_garage(0)
 		(menu.find_child("VehicleThumb%d" % i, true, false) as Button).pressed.emit()
 		await frames(2)
 		var vm_i := VehicleCustomization._find_visual_model(menu.get_node("ShowroomCar"))
-		if vm_i == null or vm_i._paint_primary_materials.is_empty():
+		# v0.3.3: the two rigs keep their paint lists under different private names, so the question
+		# is asked through the rig API instead of reaching into a subclass field.
+		if vm_i == null or not vm_i.has_tunable_paint():
 			all_six_ok = false
-	check(all_six_ok, "all_six_vehicles_have_tunable_paint_materials")
+	check(all_six_ok, "every_vehicle_has_tunable_paint_materials")
 	menu.queue_free()
 	await frames(3)
 
@@ -246,8 +248,8 @@ func _run_all() -> void:
 	var reset_cfg := SettingsManager.reset_vehicle_customization(1, true)
 	check(not VehicleCustomization.is_modified(reset_cfg), "reset_restores_factory_defaults")
 
-	# 10) All 6 vehicles: window tint ONLY tints cabin windows (never headlights/taillights)
-	#     and Pride 132's left & right rear taillights both have valid uncorrupted UVs.
+	# 10) Every catalog vehicle: paint, glass tint, and all four imported wheel pivots
+	#     remain exposed through the shared visual-rig contract.
 	var dark_tint_cfg := VehicleCustomization.default_config()
 	dark_tint_cfg["tint_index"] = 3 # 85% dark tint
 	for i in range(VehicleCatalog.get_count()):
@@ -256,16 +258,17 @@ func _run_all() -> void:
 		root.add_child(sc)
 		await frames(2)
 		VehicleCustomization.apply_visual_to_showcase(sc, i, dark_tint_cfg)
-		var vm: SaipaVisualModel = null
+		# Assert through the shared rig base class and public API, not a concrete rig.
+		var vm: VehicleVisualModel = null
 		var vstack: Array[Node] = [sc]
 		while not vstack.is_empty():
 			var vn: Node = vstack.pop_back()
-			if vn is SaipaVisualModel:
-				vm = vn as SaipaVisualModel
+			if vn is VehicleVisualModel:
+				vm = vn as VehicleVisualModel
 				break
 			for ch in vn.get_children():
 				vstack.append(ch)
-		check(vm != null and not vm._window_glass_materials.is_empty(), "car_%d_has_cabin_window_mats" % i)
+		check(vm != null and vm.has_cabin_window_materials(), "car_%d_has_cabin_window_mats" % i)
 		# Verify NO clear_light_glass / headlamp / taillamp lens surface turned dark (>= 0.80 alpha)
 		var lamp_leak := false
 		var stack: Array[Node] = []
@@ -287,23 +290,16 @@ func _run_all() -> void:
 							if sm.albedo_color.a > 0.45:
 								lamp_leak = true
 						elif mn == "glass" or mn.begins_with("glass."):
-							var stats := vm._measure_surface_bounds(mi.mesh, s, rel_tf)
-							if float(stats["max_y"]) < 0.96 and vm._window_glass_materials.has(sm):
+							var stats: Dictionary = vm.measure_surface_bounds(mi.mesh, s, rel_tf)
+							if float(stats.get("max_y", 99.0)) < 0.96 and vm.is_cabin_window_material(sm):
 								lamp_leak = true
 			for ch in n.get_children():
 				stack.append(ch)
 		check(not lamp_leak, "car_%d_lamp_lenses_isolated_from_window_tint" % i)
-		if i == 3:
-			for tl_name in ["3D_L", "3D_R"]:
-				var tl_mi := sc.find_child(tl_name, true, false) as MeshInstance3D
-				var uv_ok := tl_mi != null and tl_mi.mesh != null
-				if uv_ok:
-					var uvs: PackedVector2Array = tl_mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
-					for uv in uvs:
-						if absf(uv.x) > 10.0 or absf(uv.y) > 10.0 or is_nan(uv.x) or is_nan(uv.y):
-							uv_ok = false
-							break
-				check(uv_ok, "pride132_%s_taillight_uvs_valid" % tl_name)
+		if i >= 3:
+			var pivots := vm.wheel_pivots() if vm != null else []
+			check(pivots.size() == 4, "replacement_car_%d_has_four_articulated_wheels" % i, "pivots=%d" % pivots.size())
+			check(vm != null and vm.has_tunable_paint(), "replacement_car_%d_exposes_paint_customization" % i)
 		sc.queue_free()
 		await frames(1)
 

@@ -19,7 +19,7 @@ A raw asphalt photo almost always has:
    - **Roughness map (`road_asphalt_roughness.png`):** Invert micro-aggregate peaks subtly (`range 0.56–0.86`) so stone aggregate facets catch realistic sky/sun reflections while pores stay dark and matte.
 
 ## Fast World-Scale UVs on UV-less Road Meshes
-When an imported track mesh (`racetrack.glb`) lacks `ARRAY_TEX_UV`:
+When an imported map/road mesh lacks `ARRAY_TEX_UV` (v0.3.3 example: the depot's `assets/map/depot_map_v3.glb`):
 - Generate planar world-scale UVs **once at load time** when building/trimming the road `ArrayMesh`:
   - `uv = Vector2(vertex.x, vertex.z) / TILE_SIZE_METERS` (recommended `TILE_SIZE_METERS = 5.5` for asphalt grain).
   - Generate unit tangents `(1.0, 0.0, 0.0, 1.0)` (or `SurfaceTool.generate_tangents()`) so tangent-space normal maps shade cleanly across flat straights and ramps.

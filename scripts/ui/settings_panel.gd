@@ -108,6 +108,10 @@ var _save_timer: Timer = null
 var _scale_timer: Timer = null
 var _confirm: Control = null
 var _confirm_card: PanelContainer = null
+# Applied by the main-menu host only. Pause keeps its existing layout.
+var _menu_readability_short := false
+var _menu_readability_scale := 1.0
+var _menu_readability_width := 720.0
 
 
 ## Segmented button group with the subset of the OptionButton API the panel
@@ -116,6 +120,7 @@ class Segmented extends HBoxContainer:
 	signal item_selected(index: int)
 	var _group := ButtonGroup.new()
 	var _buttons: Array[Button] = []
+	var _flow: HFlowContainer = null
 	var selected: int = -1
 	var item_count: int:
 		get:
@@ -125,6 +130,43 @@ class Segmented extends HBoxContainer:
 		layout_direction = Control.LAYOUT_DIRECTION_RTL
 		add_theme_constant_override("separation", UiTheme.SPACE_2)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	## Choice groups can opt into real wrapping without changing the public
+	## Segmented API, signals, ButtonGroup or persistent selection. Navigation
+	## rails and the two top-level modes remain horizontal and scrollable.
+	func enable_wrapping(gap: int = 10) -> void:
+		if _flow == null:
+			_flow = HFlowContainer.new()
+			_flow.name = "ChoiceFlow"
+			_flow.layout_direction = Control.LAYOUT_DIRECTION_RTL
+			_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			add_child(_flow)
+			for button in _buttons:
+				button.reparent(_flow)
+		set_spacing(gap)
+
+	func set_spacing(gap: int) -> void:
+		add_theme_constant_override("separation", gap)
+		if _flow != null:
+			_flow.add_theme_constant_override("h_separation", gap)
+			_flow.add_theme_constant_override("v_separation", gap)
+
+	## Settings rows also need room for complete localized button text, not
+	## just the touch-target square. Studio sets these minima separately.
+	func fit_wrapped_text() -> void:
+		if _flow == null:
+			return
+		for button in _buttons:
+			var font := button.get_theme_font("font")
+			if font == null:
+				continue
+			var text_w := font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size")).x
+			var pad := 0.0
+			for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+				var style := button.get_theme_stylebox(state)
+				if style != null:
+					pad = maxf(pad, style.get_minimum_size().x)
+			button.custom_minimum_size.x = maxf(button.custom_minimum_size.x, ceilf(text_w + pad + 8.0))
 
 	func add_item(text: String) -> void:
 		var b := UiTheme.make_button(text, "Segment%d" % _buttons.size(), false, Vector2(0, UiTheme.TOUCH_MIN), "tab")
@@ -136,7 +178,10 @@ class Segmented extends HBoxContainer:
 			if selected != idx:
 				selected = idx
 				item_selected.emit(idx))
-		add_child(b)
+		if _flow != null:
+			_flow.add_child(b)
+		else:
+			add_child(b)
 		_buttons.append(b)
 
 	func select(idx: int) -> void:
@@ -187,6 +232,115 @@ func _ready() -> void:
 # ------------------------------------------------------------------ public
 func refresh_from_settings() -> void:
 	_sync_controls_from_settings()
+
+
+## Menu host only: use the actual canvas-to-window scale to keep settings
+## readable and controls reachable on short landscape windows. The existing
+## scroll, signals, tab/focus state, save behavior and pause host are unchanged.
+func configure_menu_readability(render_scale: float, short_window: bool, panel_width: float) -> void:
+	if _outer == null:
+		return
+	var s := maxf(0.05, render_scale)
+	if _menu_readability_short == short_window and is_equal_approx(_menu_readability_scale, s) and is_equal_approx(_menu_readability_width, panel_width):
+		return
+	var was_short := _menu_readability_short
+	if short_window and not was_short:
+		for row in _rows:
+			var text_col := row.get_node("RowText") as Control
+			row.set_meta("k2_menu_saved_text_min", text_col.custom_minimum_size)
+			row.set_meta("k2_menu_saved_text_flags", text_col.size_flags_horizontal)
+			row.set_meta("k2_menu_saved_compact", _compact)
+	_menu_readability_short = short_window
+	_menu_readability_scale = s
+	_menu_readability_width = panel_width
+	var tiny := short_window and get_viewport_rect().size.y * s < 300.0
+	_outer.add_theme_constant_override("separation", 0 if tiny else (UiTheme.SPACE_3 if short_window else UiTheme.SPACE_4))
+	if tiny:
+		var tiny_panel_style := UiTheme.dialog_style()
+		tiny_panel_style.content_margin_top = 8.0
+		tiny_panel_style.content_margin_bottom = 8.0
+		add_theme_stylebox_override("panel", tiny_panel_style)
+	else:
+		remove_theme_stylebox_override("panel")
+	# Extremely short windows prioritize setting titles and real controls;
+	# descriptions remain attached to controls for accessibility/tooltip use.
+	for row in _rows:
+		var desc := row.get_node_or_null("RowText/RowDesc") as Control
+		if desc != null:
+			desc.visible = not tiny
+		var card := row.get_parent() as PanelContainer
+		if card != null:
+			var rs := UiTheme.row_style()
+			if short_window:
+				rs.content_margin_left = 10.0
+				rs.content_margin_right = 10.0
+				rs.content_margin_top = 6.0
+				rs.content_margin_bottom = 6.0
+			card.add_theme_stylebox_override("panel", rs)
+	if _pages_host != null:
+		# Multiple section headings in one tab acquire unique suffixes.
+		for heading in _pages_host.find_children("Heading*", "HBoxContainer", true, false):
+			(heading as Control).visible = not tiny
+		for gap in _pages_host.find_children("HeadingGap*", "Control", true, false):
+			(gap as Control).visible = not tiny
+	var target_height := clampf(ceilf(44.0 / s), UiTheme.TOUCH_MIN, 180.0) if short_window else UiTheme.TOUCH_MIN
+	for node in find_children("*", "Label", true, false):
+		var label := node as Label
+		var role := str(label.theme_type_variation)
+		if role in ["CaptionLabel", "HintLabel", "MetaLabel", "BodyLabel", "BodyLargeLabel", "BodyMutedLabel", "LabelStrong", "ValueLabel", "SectionLabel", "TitleLabel", "HeadlineLabel"]:
+			# V6 floor: hints/captions never shrink below 13 rendered px.
+			var px := 16.0 if role == "HeadlineLabel" else 13.0
+			_menu_readability_font(label, px, 64 if role == "HeadlineLabel" else 54, s, short_window)
+	for node in find_children("*", "BaseButton", true, false):
+		var button := node as BaseButton
+		_menu_readability_minimum(button, target_height, short_window)
+		if button is Button:
+			_menu_readability_font(button, 12.5, 50, s, short_window)
+	for node in find_children("*", "HSlider", true, false):
+		_menu_readability_minimum(node as Control, target_height, short_window)
+	for seg in [_gfx_option, _steer_option]:
+		if seg != null:
+			seg.set_spacing(maxi(UiTheme.SPACE_3, ceili(8.0 / s)) if short_window else UiTheme.SPACE_3)
+			seg.fit_wrapped_text()
+	if _confirm_card != null:
+		_confirm_card.custom_minimum_size.x = minf(340.0 / s, maxf(260.0, panel_width - 64.0)) if short_window else 260.0
+	_update_responsive(true)
+	if was_short and not short_window:
+		# _update_responsive(true) above already recomputed the wide split;
+		# restoring stale saved sizes would clobber it.
+		for row in _rows:
+			row.remove_meta("k2_menu_saved_text_min")
+			row.remove_meta("k2_menu_saved_text_flags")
+			row.remove_meta("k2_menu_saved_compact")
+
+
+## Preserve any pre-existing explicit overrides; only remove ones we created.
+func _menu_readability_font(c: Control, target_px: float, cap: int, render_scale: float, enabled: bool) -> void:
+	const KEY := "k2_menu_original_font_size"
+	if not enabled:
+		if c.has_meta(KEY):
+			c.remove_theme_font_size_override("font_size")
+			c.remove_meta(KEY)
+		return
+	if not c.has_meta(KEY):
+		if c.has_theme_font_size_override("font_size"):
+			return
+		c.set_meta(KEY, c.get_theme_font_size("font_size"))
+	var base := int(c.get_meta(KEY))
+	c.add_theme_font_size_override("font_size", clampi(ceili(target_px / render_scale), base, maxi(cap, base)))
+
+
+func _menu_readability_minimum(c: Control, target_height: float, enabled: bool) -> void:
+	const KEY := "k2_menu_original_minimum"
+	if not enabled:
+		if c.has_meta(KEY):
+			c.custom_minimum_size = c.get_meta(KEY) as Vector2
+			c.remove_meta(KEY)
+		return
+	if not c.has_meta(KEY):
+		c.set_meta(KEY, c.custom_minimum_size)
+	var original: Vector2 = c.get_meta(KEY)
+	c.custom_minimum_size = Vector2(maxf(original.x, target_height), maxf(original.y, target_height))
 
 
 func bind_systems(hud: VehicleHud, rig: VehicleCameraRig) -> void:
@@ -321,13 +475,19 @@ func _page() -> VBoxContainer:
 	var page := VBoxContainer.new()
 	page.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", UiTheme.SPACE_3)
+	page.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	_pages_host.add_child(page)
 	_tab_pages.append(page)
 	return page
 
 
 func _heading(parent: VBoxContainer, text: String) -> void:
+	if parent.get_child_count() > 0:
+		var gap := Control.new()
+		gap.name = "HeadingGap"
+		gap.custom_minimum_size = Vector2(0, UiTheme.SPACE_2)
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(gap)
 	var h := UiTheme.make_heading(text, "SectionLabel")
 	h.name = "Heading"
 	parent.add_child(h)
@@ -336,24 +496,38 @@ func _heading(parent: VBoxContainer, text: String) -> void:
 ## A setting row: [title (+ description)] [control (+ value)].
 ## Wide: one line. Compact: the title block sits above the control.
 func _row(parent: VBoxContainer, key: String, title: String, desc: String = "") -> Array:
+	# V6: a quiet surface card binds each label/hint to its control so switches
+	# and sliders never read as stranded in empty space. `Row_<key>` stays a
+	# BoxContainer with the same RowText/RowControls child paths.
+	var card := PanelContainer.new()
+	card.name = "RowCard_" + key
+	card.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_theme_stylebox_override("panel", UiTheme.row_style())
+	parent.add_child(card)
 	var row := BoxContainer.new()
 	row.name = "Row_" + key
 	row.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	row.add_theme_constant_override("separation", UiTheme.SPACE_3)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(row)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(row)
 	_rows.append(row)
 	var text_col := VBoxContainer.new()
 	text_col.name = "RowText"
 	text_col.add_theme_constant_override("separation", 2)
 	text_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(text_col)
 	var t := UiTheme.label(title, "LabelStrong")
 	t.name = "RowTitle"
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text_col.add_child(t)
 	if not desc.is_empty():
-		var d := UiTheme.label(desc, "CaptionLabel", true)
+		var d := UiTheme.label(desc, "HintLabel", true)
 		d.name = "RowDesc"
+		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		text_col.add_child(d)
 	var ctl := HBoxContainer.new()
 	ctl.name = "RowControls"
@@ -361,6 +535,7 @@ func _row(parent: VBoxContainer, key: String, title: String, desc: String = "") 
 	ctl.add_theme_constant_override("separation", UiTheme.SPACE_3)
 	ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ctl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ctl.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(ctl)
 	return [row, text_col, ctl]
 
@@ -418,6 +593,8 @@ func _segmented_row(parent: VBoxContainer, key: String, title: String, items: Ar
 		seg.get_button(i).accessibility_name = "%s: %s" % [title, str(items[i])]
 		seg.get_button(i).accessibility_description = desc
 	ctl.add_child(seg)
+	seg.enable_wrapping(UiTheme.SPACE_3)
+	seg.fit_wrapped_text()
 	return seg
 
 
@@ -452,11 +629,13 @@ func _build_pages() -> void:
 		SettingsManager.fullscreen = on
 		_changed("display"))
 	if OS.has_feature("mobile"):
-		_fullscreen_check.get_parent().get_parent().visible = false
-	_gfx_option = _segmented_row(p0, "graphics", "کیفیت گرافیک", GFX_NAMES)
-	_gfx_hint = UiTheme.label("", "CaptionLabel", true)
-	_gfx_hint.name = "GraphicsHint"
-	p0.add_child(_gfx_hint)
+		var fs_row := _fullscreen_check.get_parent().get_parent() as Control
+		if fs_row.get_parent() is PanelContainer:
+			fs_row = fs_row.get_parent() as Control
+		fs_row.visible = false
+	_gfx_option = _segmented_row(p0, "graphics", "کیفیت گرافیک", GFX_NAMES, GFX_HINTS[clampi(SettingsManager.graphics_tier, 0, GFX_HINTS.size() - 1)])
+	_gfx_hint = _gfx_option.get_parent().get_parent().get_node("RowText/RowDesc") as Label
+	_gfx_hint.set_meta("dynamic_hint", true)
 	_gfx_option.item_selected.connect(func(idx: int) -> void:
 		SettingsManager.graphics_tier = idx
 		_gfx_hint.text = GFX_HINTS[idx]
@@ -567,10 +746,9 @@ func _build_pages() -> void:
 	_touch_check.toggled.connect(func(on: bool) -> void:
 		SettingsManager.show_touch_controls = on
 		_changed("hud"))
-	_steer_option = _segmented_row(p3, "steer_mode", "نوع فرمان لمسی", STEER_NAMES)
-	_steer_hint = UiTheme.label("", "CaptionLabel", true)
-	_steer_hint.name = "SteerHint"
-	p3.add_child(_steer_hint)
+	_steer_option = _segmented_row(p3, "steer_mode", "نوع فرمان لمسی", STEER_NAMES, STEER_HINTS[clampi(SettingsManager.steer_mode, 0, STEER_HINTS.size() - 1)])
+	_steer_hint = _steer_option.get_parent().get_parent().get_node("RowText/RowDesc") as Label
+	_steer_hint.set_meta("dynamic_hint", true)
 	_steer_option.item_selected.connect(func(idx: int) -> void:
 		SettingsManager.steer_mode = idx
 		_steer_hint.text = STEER_HINTS[idx]
@@ -584,7 +762,9 @@ func _build_pages() -> void:
 	_scale_slider = sc[0]; _scale_value = sc[1]
 	_scale_slider.value_changed.connect(func(v: float) -> void:
 		SettingsManager.ui_scale = snappedf(v, 0.05)
-		_scale_value.text = UiTheme.fa_percent(v)
+		# UI scale can exceed 100%; fa_percent intentionally clamps audio and
+		# telemetry fractions, so format this preference without that clamp.
+		_scale_value.text = UiTheme.fa_int(int(round(v * 100.0))) + "٪"
 		_changed("ui_scale"))
 	_scale_slider.drag_ended.connect(func(_c: bool) -> void:
 		if _scale_timer != null:
@@ -629,7 +809,7 @@ func _build_confirm() -> void:
 	actions.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	actions.add_theme_constant_override("separation", UiTheme.SPACE_3)
 	v.add_child(actions)
-	var cancel := UiTheme.make_button("انصراف", "ResetCancelButton", false, Vector2(0, UiTheme.TOUCH_MIN), "ghost")
+	var cancel := UiTheme.make_button("انصراف", "ResetCancelButton", false, Vector2(0, UiTheme.TOUCH_MIN), "secondary")
 	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cancel.pressed.connect(_close_confirm)
 	actions.add_child(cancel)
@@ -702,12 +882,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _update_responsive() -> void:
+func _update_responsive(force: bool = false) -> void:
 	var w := size.x
 	if w <= 1.0:
 		w = get_viewport_rect().size.x
 	var compact := w < COMPACT_WIDTH
-	if compact == _compact and _rows.size() > 0 and _tab_row.columns == (3 if compact else TAB_DEFS.size()):
+	if not force and compact == _compact and not _menu_readability_short and _rows.size() > 0 and _tab_row.columns == (3 if compact else TAB_DEFS.size()):
 		return
 	_compact = compact
 	_tab_row.columns = 3 if compact else TAB_DEFS.size()
@@ -719,12 +899,33 @@ func _update_responsive() -> void:
 		if inline:
 			text_col.custom_minimum_size = Vector2(0, 0)
 			text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			text_col.size_flags_stretch_ratio = 1.0
 			ctl.size_flags_horizontal = Control.SIZE_SHRINK_END
+			ctl.size_flags_stretch_ratio = 1.0
+		elif compact:
+			text_col.custom_minimum_size = Vector2(0, 0)
+			text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			text_col.size_flags_stretch_ratio = 1.0
+			ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ctl.size_flags_stretch_ratio = 1.0
 		else:
-			text_col.custom_minimum_size = Vector2(0, 0) if compact else Vector2(196, 0)
-			text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compact else Control.SIZE_FILL
+			# Balanced 44/56 split: hints get ~250-300px (2 lines instead of 4)
+			# while sliders keep a generous >=180px track.
+			# Keep the wide combined minimum below COMPACT_WIDTH so a narrow host
+			# can actually shrink into compact mode; stretch_ratio does the wide split.
+			var min_text := maxf(150.0, 130.0 / maxf(0.05, _menu_readability_scale)) if _menu_readability_short else 150.0
+			text_col.custom_minimum_size = Vector2(minf(minf_text_guard(w), min_text), 0)
+			text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			text_col.size_flags_stretch_ratio = 0.44
+			ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ctl.size_flags_stretch_ratio = 0.56
 	if _subtitle_label != null:
-		_subtitle_label.visible = not compact
+		_subtitle_label.visible = not compact and not _menu_readability_short
+
+
+func minf_text_guard(panel_w: float) -> float:
+	# Leave room for the slider (120) + value (84) + separations + card padding.
+	return maxf(120.0, panel_w - 320.0)
 
 
 func _changed(domain: String) -> void:
@@ -818,6 +1019,6 @@ func _sync_controls_from_settings() -> void:
 	_steer_option.select(SettingsManager.steer_mode)
 	_steer_hint.text = STEER_HINTS[clampi(SettingsManager.steer_mode, 0, 2)]
 	_scale_slider.set_value_no_signal(SettingsManager.ui_scale)
-	_scale_value.text = UiTheme.fa_percent(SettingsManager.ui_scale)
+	_scale_value.text = UiTheme.fa_int(int(round(SettingsManager.ui_scale * 100.0))) + "٪"
 	_motion_check.set_pressed_no_signal(SettingsManager.reduce_motion)
 	_syncing = false

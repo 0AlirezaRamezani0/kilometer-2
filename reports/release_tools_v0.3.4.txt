@@ -1,0 +1,22 @@
+test_exact_cold_font_errors_require_clean_retry (__main__.GateTests.test_exact_cold_font_errors_require_clean_retry) ... ok
+test_expected_toolkit_errors_are_narrowly_scoped (__main__.GateTests.test_expected_toolkit_errors_are_narrowly_scoped) ... ok
+test_green_real_check_passes (__main__.GateTests.test_green_real_check_passes) ... ok
+test_import_nonzero_or_unexpected_error_is_red (__main__.GateTests.test_import_nonzero_or_unexpected_error_is_red) ... ok
+test_script_error_and_explicit_failure_are_red (__main__.GateTests.test_script_error_and_explicit_failure_are_red) ... ok
+test_timeout_is_reported_as_timeout (__main__.GateTests.test_timeout_is_reported_as_timeout) ... ok
+test_wrong_engine_version_is_environment_error (__main__.GateTests.test_wrong_engine_version_is_environment_error) ... ok
+test_zero_checks_and_empty_filter_are_red (__main__.GateTests.test_zero_checks_and_empty_filter_are_red) ... ok
+test_zero_exit_with_engine_error_is_red (__main__.GateTests.test_zero_exit_with_engine_error_is_red) ... ok
+test_coverage_corpus_excludes_production_scripts (__main__.StaticAuditTests.test_coverage_corpus_excludes_production_scripts) ... ok
+test_expected_absence_only_exempts_the_exact_negative_test_reference (__main__.StaticAuditTests.test_expected_absence_only_exempts_the_exact_negative_test_reference) ... ok
+test_android_windows_and_other_active_docs_are_checked (__main__.VersionTests.test_android_windows_and_other_active_docs_are_checked) ... ok
+test_bump_updates_current_metadata_not_history (__main__.VersionTests.test_bump_updates_current_metadata_not_history) ... ok
+test_clean_metadata_passes (__main__.VersionTests.test_clean_metadata_passes) ... ok
+test_every_export_metadata_field_detects_drift (__main__.VersionTests.test_every_export_metadata_field_detects_drift) ... ok
+test_missing_or_duplicate_fields_fail_instead_of_false_green (__main__.VersionTests.test_missing_or_duplicate_fields_fail_instead_of_false_green) ... ok
+test_stable_readme_drift_is_detected_and_healed (__main__.VersionTests.test_stable_readme_drift_is_detected_and_healed) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 3.211s
+
+OK

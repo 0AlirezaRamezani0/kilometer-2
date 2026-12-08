@@ -26,7 +26,7 @@ const MATRIX: Array[Vector2i] = [
 	Vector2i(1024, 768),  # 4:3
 	Vector2i(2560, 1080), # 21:9
 	Vector2i(844, 390),   # ~19.5:9 phone, landscape
-	Vector2i(720, 1280),  # portrait desktop window (best effort)
+	Vector2i(720, 1280),  # synthetic unsupported portrait resize; runtime handhelds are locked landscape
 ]
 
 

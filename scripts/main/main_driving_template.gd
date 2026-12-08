@@ -8,7 +8,10 @@ extends Node3D
 ## applied exactly once at scene start from the persisted tier, and
 ## afterwards only when the user edits them in Settings.
 
-@onready var track: DesertCircuit = $EngineeredTestTrack
+## The map node. The scene is still called `EngineeredTestTrack` (the LAN scene, the loading-flow
+## suite and the QA captures all address it by that name); what hangs off it changed in v0.3.3 from
+## the desert circuit to the depot.
+@onready var track: DepotMap = $EngineeredTestTrack
 @onready var camera_rig: VehicleCameraRig = $VehicleCameraRig
 @onready var hud: VehicleHud = $VehicleHud
 
@@ -42,19 +45,16 @@ func _ready() -> void:
 	recorder.bind(vehicle, hud)
 	recorder.replay_started.connect(func(): hud.set_replay_active(true))
 	recorder.replay_finished.connect(func(): hud.set_replay_active(false))
-	# v0.2-b2 desert circuit: start lights + lap timing. The lap clock starts when the 5-lamp
-	# sequence ends; the grid sits behind the gantry at s=0.
-	# The sequence is *not* started here any more. The v0.2-b2 loading screen dwells for 3 s, and
-	# the countdown used to run behind it, so the player arrived at a lap already 1.4 s old with
-	# no lights. `race_ready()` is called by the scene flow once the loading screen is gone.
+	# v0.3.3: the depot map is free driving — there are no start lights to wait for, so nothing is
+	# armed here. `race_ready()` stays because SceneTransition calls it after the loading screen
+	# (and the loading-flow suite asserts the scene answers it); it is now a deliberate no-op.
 	pass
 
 
-## Called by the scene flow (and by the tests) once the loading screen has been dismissed, so
-## the 5-lamp sequence and the lap clock start with the player actually watching.
+## Called by the scene flow once the loading screen has been dismissed. The depot has no
+## countdown and no lap clock, so this only marks the scene as live.
 func race_ready() -> void:
-	if track != null and track.has_method("start_countdown"):
-		track.start_countdown()
+	pass
 
 
 ## Instantiates the catalog vehicle for `index` at the track spawn.
@@ -110,11 +110,10 @@ func spawn_vehicle(index: int) -> SaipaVehicleController:
 	return vehicle
 
 
-## v0.2-b1: feeds the circuit's lap/sector/off-track telemetry once per physics tick.
-## The track owns the state; the HUD reads it through `track.get_lap_state()`.
+## The map used to be fed the car's transform every physics tick for lap/sector/off-track
+## telemetry. That mode is gone in v0.3.3, so the coordinator no longer touches the map per tick.
 func _physics_process(_delta: float) -> void:
-	if track != null and vehicle != null:
-		track.update_telemetry(vehicle)
+	pass
 
 
 ## F2: replay the last 15 seconds of driving (HUD tray entry point).

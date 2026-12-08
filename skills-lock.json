@@ -1,161 +1,310 @@
 {
   "version": 2,
   "skills": {
+    "accessibility-engineering": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/accessibility-engineering/SKILL.md",
+      "computedHash": "75890ff5b6ec110606d023905a2905294b5fd87de60ae7b5f675099ee24dcebe",
+      "version": "unversioned"
+    },
+    "antislop": {
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github",
+      "skillPath": "skills/antislop/SKILL.md",
+      "sourceRef": "6437589dbe16b664f2f4e09ec93d66ab3452b3b5",
+      "version": "4.0.1",
+      "computedHash": "2cbdc8c7b5acca92d9edf2406663502eb801f8abe62681f21ec97257e722c44b"
+    },
+    "antislop-human": {
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github",
+      "skillPath": "skills/antislop-human/SKILL.md",
+      "sourceRef": "6437589dbe16b664f2f4e09ec93d66ab3452b3b5",
+      "version": "4.0.1",
+      "computedHash": "3fb3bb27fa196d1ab4e1515ea0d201c25f015462aad31b702c20c536e25f1d4b"
+    },
+    "antislop-layoutmobile": {
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github",
+      "skillPath": "skills/antislop-layoutmobile/SKILL.md",
+      "sourceRef": "6437589dbe16b664f2f4e09ec93d66ab3452b3b5",
+      "version": "4.0.1",
+      "computedHash": "205c8e0785b4baa5ea53815526ff11e0225c53a4d8c97c3cfa29f2f58a1ed7ce"
+    },
+    "antislop-ui": {
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github",
+      "skillPath": "skills/antislop-ui/SKILL.md",
+      "sourceRef": "6437589dbe16b664f2f4e09ec93d66ab3452b3b5",
+      "version": "4.0.1",
+      "computedHash": "31d2cafe672545cb21d67d2d609b0809854ca88705af05c3867db651bd67aa82"
+    },
+    "blender-automotive-studio-rendering": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/blender-automotive-studio-rendering/SKILL.md",
+      "computedHash": "a037a48edf54b515f786ac95c305a4a34a59e6540d75b54f0c3e9a145508cfc7",
+      "version": "unversioned"
+    },
     "camera-systems": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github",
       "skillPath": "skills/disciplines/camera-systems/SKILL.md",
-      "computedHash": "530f518842d86984e176866f00c4e0ce8e251e3b9246ddbdcce73f36e9536c44"
+      "computedHash": "a240892c3a049e19f3fb011c1648896d35fc2bf907906c5f6fcffa1fd37f5f3c",
+      "version": "unversioned"
+    },
+    "ci-cd-and-automation": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/ci-cd-and-automation/SKILL.md",
+      "computedHash": "db0d56d0c442442cc63bf7bc746ec71229535537e1c836309dfe5ece7c273b36",
+      "version": "unversioned"
     },
     "code-review-and-quality": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/code-review-and-quality/SKILL.md",
-      "computedHash": "97c53b1bfe3d3834f447ac245256d4304fa3bbd393457e7fd02adb6d518202b7"
+      "computedHash": "bf8aed920c98c5636a6d3417a09ab23cc33b0e5fc05853fc9744e12f36183366",
+      "version": "unversioned"
+    },
+    "code-simplification": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/code-simplification/SKILL.md",
+      "computedHash": "e13b433345e6bf425c3625442ac1b3507b371c18d7ea3e3db822da7a7f742a29",
+      "version": "unversioned"
     },
     "debugging-and-error-recovery": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/debugging-and-error-recovery/SKILL.md",
-      "computedHash": "2e0d6e8f4649e7c898de0ab2ee2c686008d34e87f9a9b83c959049a87e3f95c2"
+      "computedHash": "95e393819043b50b3ba6f4d89f0fea620d03e560eb52b592b3eb7a41836aaea1",
+      "version": "unversioned"
     },
     "documentation-and-adrs": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/documentation-and-adrs/SKILL.md",
-      "computedHash": "d18839f61c631ba3b8c223e9ee159f454359cac9b8f0df8d39201298cd37f54c"
+      "computedHash": "a55e540b4544237c2d76873965869e2e6add1e7eee935324f194411eee11e096",
+      "version": "unversioned"
     },
     "doubt-driven-development": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/doubt-driven-development/SKILL.md",
-      "computedHash": "3d93ec151c6aa070f30920eeee39d8783bb5ab4e83edc98fffdb3921c3491edb"
+      "computedHash": "f2f381941259630dde8163c7a1640b04b8a4675f0b25d3db3cf7e73abc4c64f8",
+      "version": "unversioned"
     },
     "game-ui-ux": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github",
       "skillPath": "skills/disciplines/game-ui-ux/SKILL.md",
-      "computedHash": "6958134b7409a6b3a52d61df537c903496354e7244c46a1236b2e228fa10f6f5"
+      "computedHash": "69140650cd9a28dc208bd1540358f47829aabb3f0834311c3d39b7a451e8b163",
+      "version": "unversioned"
     },
     "godot-3d-essentials": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github",
       "skillPath": "skills/godot/godot-3d-essentials/SKILL.md",
-      "computedHash": "dc3b060793ddad358dbac4bd6461358dadf19a5285778adc59b6970fbd2f1b0d"
+      "computedHash": "5955e7c95c59961cda0957c3dac2365382ccdd89a78851a02c5cb578daa3fec7",
+      "version": "unversioned"
     },
     "godot-audio": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github",
       "skillPath": "skills/godot/godot-audio/SKILL.md",
-      "computedHash": "9a8d668dec652dce120568df9cc582ea1a5c55cb64321fce7a5d3a009b9cb021"
+      "computedHash": "191b743fbaca3ebc4fcb30d39aa15b39eb64052dd4e5594e961624ade05e9f56",
+      "version": "unversioned"
     },
     "godot-best-practice": {
       "source": "gigio1023/godot-best-practice",
       "sourceType": "github",
       "skillPath": "skills/godot-best-practice/SKILL.md",
-      "computedHash": "f59658db5b257cb9909a040caa636728bffa0186991a1c6bef1d457b664ccc57"
+      "computedHash": "89abc9fee56aa47d7edf5b01185d5ddb1afcf55db9fb2b26c4182579175dfe60",
+      "version": "unversioned"
     },
     "godot-export": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github",
       "skillPath": "skills/godot/godot-export/SKILL.md",
-      "computedHash": "9de96fde85ae0d3e46aab11694d3bb4cb5ee35026374d0b016f7c239d7e361aa"
+      "computedHash": "0861e1d9204c33110f8f729b221641584ec43a76b028da7ada7a34f6aa2137b3",
+      "version": "unversioned"
     },
     "godot-gdscript": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github",
       "skillPath": "skills/godot/godot-gdscript/SKILL.md",
-      "computedHash": "650e7b3b0b1d523ab8165e83ae1d394a8b98e76e36f2c9a12668818004341e92"
+      "computedHash": "a8b29cb9d2fb66ca96e822d4c95e828806d18829d6fd04213059459c70bd45e4",
+      "version": "unversioned"
     },
     "godot-gdscript-headless-testing": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github",
       "skillPath": "skills/godot/godot-gdscript-headless-testing/SKILL.md",
-      "computedHash": "ef78a0c3ac3876a5cf94e19e3f697d3ae52a620d1155c4ab590a95fc8f25a1ce"
+      "computedHash": "8f817a05c6e3c3f34c2c64271dae2acb0465f50c6b173c1f836393c532f1efb5",
+      "version": "unversioned"
+    },
+    "godot-gdscript-hotpath-optimization": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/godot-gdscript-hotpath-optimization/SKILL.md",
+      "computedHash": "4c89d737549583bbd1f565844f063236fc0e090cccba0f6eb7c2b1753c0d5e89",
+      "version": "unversioned"
     },
     "godot-genre-racing": {
       "source": "thedivergentai/gd-agentic-skills",
       "sourceType": "github",
       "skillPath": "skills/godot-genre-racing/SKILL.md",
-      "computedHash": "c26a11f1e8200d1d8f20de0f85dc2e223f466c20a7a1fcf46038342fde86d14d"
+      "computedHash": "2e7143996796b8bf8c0ca5cc827dec5e70e14931477589ba92c44e5570a3cfce",
+      "version": "unversioned"
+    },
+    "godot-gl-compatibility-optimization": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/godot-gl-compatibility-optimization/SKILL.md",
+      "computedHash": "1af12b1b841f747c0ec2b20686cc8ce31bed2049948fb26f114c4f48edbb5e85",
+      "version": "unversioned"
     },
     "godot-multiplayer": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github",
       "skillPath": "skills/godot/godot-multiplayer/SKILL.md",
-      "computedHash": "baa8f5fa1f7e8eaa3e59f1fa349283d05147479be88e35ed3e29a04aa29f87d5"
+      "computedHash": "0549fa69506f8204fc30f578d28143b36ab5e8537189b3dbaf8f5280c4c6fa3f",
+      "version": "unversioned"
     },
     "godot-multiplayer-networking": {
       "source": "thedivergentai/gd-agentic-skills",
       "sourceType": "github",
       "skillPath": "skills/godot-multiplayer-networking/SKILL.md",
-      "computedHash": "40c8229755be9982238b31b830aa1e92365da3973f0adb619a0149289d1d05c6"
+      "computedHash": "3ecfdfd29adc409148ae4b676cabddcc5670ac08b6f33395ff408926b0ea0bc9",
+      "version": "unversioned"
     },
     "godot-physics": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github",
       "skillPath": "skills/godot/godot-physics/SKILL.md",
-      "computedHash": "d9d1a55e09c756315af03556768ef9abd405cf354a9b32e5a6e56736985930f1"
+      "computedHash": "3dee5fc83be1a940f0a6bbdb27c07e35cd71aa838a6b02e3e155270ff5ef324b",
+      "version": "unversioned"
     },
     "godot-physics-3d": {
       "source": "thedivergentai/gd-agentic-skills",
       "sourceType": "github",
       "skillPath": "skills/godot-physics-3d/SKILL.md",
-      "computedHash": "801eac4444ee6eaa4d3a079b61aa89b208a77382e5a7245df3fd6e96248d1ce0"
+      "computedHash": "9ba810e06ccdd8c6c0bc90bb434bbe8bf9feedd858a295c9bf59c29dbc90d82a",
+      "version": "unversioned"
     },
     "godot-platform-mobile": {
       "source": "thedivergentai/gd-agentic-skills",
       "sourceType": "github",
       "skillPath": "skills/godot-platform-mobile/SKILL.md",
-      "computedHash": "0699f83bbde1c949b4c7165aa972b344f2acbf9776ab6323088a36162772d94b"
+      "computedHash": "28357aba8ceb25da406a7e2247d69db6bb8d889fd5225ba8865aa99a7ce9d04b",
+      "version": "unversioned"
+    },
+    "godot-road-and-environment-materials": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/godot-road-and-environment-materials/SKILL.md",
+      "computedHash": "81e744f35efbee34cc23c2f055cbf02856ae2d60b7ea18b63ac9748ee34b8322",
+      "version": "unversioned"
+    },
+    "godot-shadows-and-reflections-budget": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/godot-shadows-and-reflections-budget/SKILL.md",
+      "computedHash": "225287566942eef7e82ce3e67b386a349b0798689a7cd225eb93034ea32bc656",
+      "version": "unversioned"
     },
     "godot-ui-control": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github",
       "skillPath": "skills/godot/godot-ui-control/SKILL.md",
-      "computedHash": "a5fdfd490afbb12d6ef485da41f5ca8a403f1986ae3178ef0a3f4332c9c1dcbc"
+      "computedHash": "aaca3aa929d5889de1ef2b4bfe807522726f49939b1e932b8910526c93462f14",
+      "version": "unversioned"
     },
     "incremental-implementation": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/incremental-implementation/SKILL.md",
-      "computedHash": "54ed2b3e2a0c6e57f8a783ada166790cdf8a68e58f4b75fc193940012b937159"
+      "computedHash": "91364c5768309c0787a17f017de877cab40d199f1c2f320b007fc1f05188da72",
+      "version": "unversioned"
     },
     "input-systems": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github",
       "skillPath": "skills/disciplines/input-systems/SKILL.md",
-      "computedHash": "23d1f2ea6d63e038037f96cfaa4ae2f8d18dfe788c980777b5e4174c8323e29e"
+      "computedHash": "3fccea4c4d81061538d5844b918f1193ceb5e753d4e4b2fa8ef53a853742c949",
+      "version": "unversioned"
+    },
+    "kilometer2-code-review-and-audit": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/kilometer2-code-review-and-audit/SKILL.md",
+      "computedHash": "d1a3e977ec43b3b9d044b7556a587df906fa45ff97da8d40d558accde04c42f0",
+      "version": "1.0.0"
+    },
+    "kilometer2-debugging-and-dev-tooling": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/kilometer2-debugging-and-dev-tooling/SKILL.md",
+      "computedHash": "2925646b92a0360d601ab76abba97533c8d7565941d3fc03999564ad3a9ff7f0",
+      "version": "unversioned"
     },
     "material-3": {
       "source": "hamen/material-3-skill",
       "sourceType": "github",
       "skillPath": "skills/material-3/SKILL.md",
-      "computedHash": "72d56347fae33c9b1763e16d0bffb781da382aa3be316b9252dcd35fd050c6bc"
+      "computedHash": "5bbd6a903bb3839561c496b6edac04dcdd414fe0669e4910a7dba44acdf0ee7f",
+      "version": "unversioned"
+    },
+    "observability-and-instrumentation": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/observability-and-instrumentation/SKILL.md",
+      "computedHash": "34a1c3889dfd2558692fcbf1ada020e71f41116722e30c1a7dbeb6268953d4cc",
+      "version": "unversioned"
     },
     "performance-optimization": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/performance-optimization/SKILL.md",
-      "computedHash": "e9ed2227f03e36d09c7d6c65d5bd82e93b990bc8723f0c04010d306ca82bae5f"
+      "computedHash": "5f1e070d962230de8bab53768da2a72300a4ea2f11a7a81bbdf5b0e3c297d0e0",
+      "version": "unversioned"
     },
     "physics-tuning": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github",
       "skillPath": "skills/disciplines/physics-tuning/SKILL.md",
-      "computedHash": "29661c3a96a57419934b2f1b8c07cdc6076d1f68e6bafcc60ef442f9d190b829"
+      "computedHash": "0a1731f5752670547e10e0fa894cf6d383a07c2a691d4ee62e7155092b35ab27",
+      "version": "unversioned"
+    },
+    "save-systems": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/disciplines/save-systems/SKILL.md",
+      "computedHash": "84620777d23dd018665ba86254fcf52fbd88e517d4cfe41b112c720711d6c908",
+      "version": "unversioned"
+    },
+    "security-and-hardening": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/security-and-hardening/SKILL.md",
+      "computedHash": "61eb8050566ffab5ab0f891c247cacae615f685b83f0d9e02283561761ea692b",
+      "version": "unversioned"
     },
     "test-driven-development": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/test-driven-development/SKILL.md",
-      "computedHash": "35a033ee1c6b560e2b26ee3ec447b8f043a5573205e80f2e2de3a801c7e70625"
+      "computedHash": "e091e4569a448c03bce50e2eef565f10c04a24d58392b454ae625804132f2ac0",
+      "version": "unversioned"
     },
     "using-agent-skills": {
       "source": "addyosmani/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/using-agent-skills/SKILL.md",
-      "computedHash": "f54555e41cef7dc6e19936dd3b45d1519b57cd9ee9afd8f01e5326837a59f8d3"
+      "computedHash": "64480af1093a735cc8844ffe6157295a7920c4d5e4160b7c1967098a4545c5f3",
+      "version": "unversioned"
     }
   }
 }

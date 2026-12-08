@@ -280,6 +280,14 @@ func _crossfade_to(path: String, fade_sec: float = 1.1) -> void:
 	# `finished` (see _on_music_deck_finished). Everything else loops.
 	var is_drive_track := path == MUSIC_VELOCITY or path == MUSIC_SLIPSTREAM
 	stream.loop = not (_music_context == "driving" and SettingsManager.music_track_mode == 0 and is_drive_track)
+	# The two decks are built in `_ready`; a scene that is instantiated by hand (QA harnesses,
+	# the capture scripts) can ask for music before the autoload finished, and an index into an
+	# empty pool is a script error rather than silence. Rebuild lazily instead.
+	if _music_decks.size() < 2:
+		_ensure_buses()
+		_build_players()
+		if _music_decks.size() < 2:
+			return
 	var next_idx := 1 - _active_deck
 	var out_deck := _music_decks[_active_deck]
 	var in_deck := _music_decks[next_idx]

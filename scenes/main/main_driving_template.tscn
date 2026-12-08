@@ -1,7 +1,7 @@
 [gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/main_driving_template.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://scenes/track/test_track.tscn" id="2_track"]
+[ext_resource type="PackedScene" path="res://scenes/map/depot_map.tscn" id="2_track"]
 [ext_resource type="PackedScene" path="res://scenes/vehicle/saipa_pride_vehicle.tscn" id="3_car"]
 [ext_resource type="PackedScene" path="res://scenes/camera/vehicle_camera_rig.tscn" id="4_cam"]
 [ext_resource type="PackedScene" path="res://scenes/ui/vehicle_hud.tscn" id="5_hud"]

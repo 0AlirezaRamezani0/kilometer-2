@@ -70,13 +70,13 @@ func _capture_suite() -> void:
 	await _save_shot("03_showroom_megan.png")
 	(menu.find_child("VehicleThumb3", true, false) as Button).pressed.emit()
 	await _step(30, true)
-	await _save_shot("04_showroom_pride_132.png")
+	await _save_shot("04_showroom_dena_plus.png")
 	(menu.find_child("VehicleThumb4", true, false) as Button).pressed.emit()
 	await _step(30, true)
-	await _save_shot("05_showroom_quick.png")
+	await _save_shot("05_showroom_pars_tu5.png")
 	(menu.find_child("VehicleThumb5", true, false) as Button).pressed.emit()
 	await _step(30, true)
-	await _save_shot("06_showroom_samand.png")
+	await _save_shot("06_showroom_206_sd.png")
 
 	var settings_btn := menu.find_child("MenuSettingsButton", true, false) as Button
 	settings_btn.pressed.emit()
@@ -96,7 +96,7 @@ func _capture_suite() -> void:
 	await _step(4, true)
 
 	# ---- Driving: HUD + single free-follow camera ---------------------
-	SettingsManager.set_selected_vehicle(2) # رنو مگان
+	SettingsManager.set_selected_vehicle(3) # دنا پلاس (خودروی جدید)
 	var main = (load("res://scenes/main/main_driving_template.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	await _step(50)
@@ -153,7 +153,7 @@ func _capture_suite() -> void:
 		await _step(4, true)
 		menu2.queue_free()
 		await _step(4, true)
-		SettingsManager.set_selected_vehicle(2)
+		SettingsManager.set_selected_vehicle(3) # دنا پلاس
 		var main2 = (load("res://scenes/main/main_driving_template.tscn") as PackedScene).instantiate()
 		root.add_child(main2)
 		await _step(40)

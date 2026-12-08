@@ -48,13 +48,13 @@
   it as a fallback: `godot --path . -- --hangar-stage`). This is an owner decision and is listed
   as an open risk in `documentation/MAINTENANCE.md`.
 
-## 7) Desert circuit map — **REPLACED in v0.2-b2-racetrack-obj**
+## 7) Desert circuit map — **RETIRED in v0.3.3**
 
-The map from `Desert_Track_Godot_Package.zip` is **no longer in the project** (its geometry
-and its licence problem both went with it). The circuit is now **§8** below. Only its desert
-terrain is still used, and that terrain is josevega's CC BY 4.0 mesh — see §8.
+The map from `Desert_Track_Godot_Package.zip` is **no longer in the project**, and neither is
+anything that replaced it up to v0.3.2 (§7b, §8, §9 below are historical). As of **v0.3.3** the
+game ships «MAP V3», the industrial depot — see **§10**.
 
-Historical note (kept because the licence file is still on disk in `archive/`):
+Historical note (kept for the record — no file from that package remains in the tree):
 
 ## 7b) Desert circuit map (v0.2-b1, retired)
 
@@ -64,13 +64,13 @@ The delivered track package (`Desert_Track_Godot_Package.zip`) contains
 (road ribbon, kerbs, catch fencing, start gantry, light towers) nor for the 8×8 UV palette
 that colours it.
 
-Status: **UNRESOLVED — release blocker for public builds.** The geometry is shipped in the
-current internal build because the brief explicitly asked for this map to replace the
-proving ground; before any store/public release the author must supply a written licence
-(or the track mesh must be replaced with in-house geometry surveyed from the same layout —
-the centreline in `assets/track/centerline.json` makes that rebuild mechanical).
+Status: **RESOLVED BY RETIREMENT (v0.3.3).** The licence was never resolved — but since
+v0.3.3 not a single file of that package ships in the project (the desert circuit was
+wholesale-replaced by «MAP V3», §10), so it can no longer block a public build. The note is
+kept only in case the circuit is ever reintroduced; a rebuild would then need either a written
+licence from the author or in-house geometry surveyed from the same layout.
 
-## 8) Racetrack by Ville Seppanen — **IN USE (v0.2-b2-racetrack-obj)**
+## 8) Racetrack by Ville Seppanen — **RETIRED in v0.3.3** (was in use v0.2-b2 → v0.3.2)
 
 | Item | Value |
 |---|---|
@@ -79,12 +79,12 @@ the centreline in `assets/track/centerline.json` makes that rebuild mechanical).
 | Licence | **CC BY 3.0** — <http://creativecommons.org/licenses/by/3.0/> |
 | Requirement | the author's name **"Ville Seppanen"** must appear in the credits list in the game and everywhere else contributors are listed |
 | Verbatim clause | *"to include my name "Ville Seppanen" in the credits list in the application/game and everywhere else where the creators/contributors are listed"* |
-| Attribution shown | in-game credits + this file + `THIRD_PARTY_ASSETS.md` §8 + `documentation/DESERT_CIRCUIT.md` |
+| Attribution shown | in-game credits + this file + `THIRD_PARTY_ASSETS.md` §8 (the retired-asset record; the old `documentation/DESERT_CIRCUIT.md` was removed in v0.3.3) |
 
 No separate licence exists for `racetrack.jpg`; it is treated as part of the same work
 (the OBJ references it as its material map).
 
-### Desert terrain (still in use)
+### Desert terrain — **RETIRED in v0.3.3**
 
 `assets/track/desert_ground.glb` (1.2 MB, 24,200 tris) is the `Desert_Visual` mesh from
 `Desert_Track_Godot_Package.zip`, exported **straight from the delivered original** (welded
@@ -96,3 +96,28 @@ flat desert into 92 oversized plates.
 > (http://creativecommons.org/licenses/by/4.0/).
 
 `LICENSE_terrain.txt` from the delivered package covers this mesh and only this mesh.
+
+## 10) «MAP V3» — industrial depot map — **IN USE (v0.3.3)**
+
+| Item | Value |
+|---|---|
+| Files | `assets/map/depot_map_v3.glb` (29.5 MB single-file GLB, textures embedded), `assets/map/asphalt_ground.jpg` (the map's own seamless asphalt, re-exported for the ground plate) |
+| Delivered as | `MAP_V3_Godot_Mobile_Optimized.zip` → `MAP_Merged_Mobile_Optimized.glb` + `textures_mobile/` + `README_Godot_Mobile_FA.md` |
+| Provenance | supplied by the project owner (the same channel as the Desert Garage stage and the car pack); the delivery package contains **no licence statement** |
+| Optimisation applied before delivery | Blender 4.2 cleanup, duplicate-texture removal (113 → 55), JPEG q90 re-encode, BLEND → OPAQUE material fix, static merge by material, meshoptimizer vertex-cache ordering; **no** Draco/meshopt/quantization/KTX2 |
+| Optimisation applied in this repo | embedded-image import (one binary file, no 55 loose textures), shadow-caster pruning on all 255k tris, 832 surveyed collision boxes instead of a trimesh, one 1,200 m ground plate |
+
+**Release note:** as with the garage stage (§6), the geometry is shipped on the owner's
+instruction for the internal/public build. If the depot art is not owned outright by the project, a
+public release needs either a written licence from its author or a replacement mesh — the game
+only depends on the map's *footprint*, not on its triangles (`tools/map_survey/survey.py` will
+survey any replacement GLB into the same `obstacles.json` / `ground.json` pair).
+
+
+---
+
+## Godot Reusable UI Components — adapted code
+- **Upstream:** https://github.com/Dodoveloper/godot-reusable-ui-components, commit `521cd41380eed11ca0852ebffd386a802e6f18b5`.
+- **Copyright:** © 2026 Davide Cortellucci.
+- **Licence:** MIT. The complete notice and permission text are included at `third_party/godot-reusable-ui-components/LICENSE`.
+- **Adaptations used:** `scripts/ui/components/k2_stateful_button.gd` and `scripts/ui/components/k2_icon_value_display.gd`.

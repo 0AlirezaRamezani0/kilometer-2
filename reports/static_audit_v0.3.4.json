@@ -1,0 +1,140 @@
+{
+  "defects": [],
+  "warnings": [
+    {
+      "kind": "missing-uid",
+      "path": "scenes/camera/vehicle_camera_rig.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/main/main_driving_template.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/map/depot_map.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/multiplayer/lan_game.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/multiplayer/lan_lobby.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/preview/asset_integration_preview.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/ui/main_menu.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/ui/settings_panel.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/ui/vehicle_hud.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/saipa_pride_showcase.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/saipa_pride_vehicle.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/saipa_pride_visual.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_01_ikco_tara_showcase.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_01_ikco_tara_vehicle.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_01_ikco_tara_visual.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_02_megan_showcase.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_02_megan_vehicle.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_02_megan_visual.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_03_pride_132_showcase.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_03_pride_132_vehicle.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_03_pride_132_visual.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_04_quick_showcase.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_04_quick_vehicle.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_04_quick_visual.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_05_samand_ef7_showcase.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_05_samand_ef7_vehicle.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    },
+    {
+      "kind": "missing-uid",
+      "path": "scenes/vehicle/veh_05_samand_ef7_visual.tscn",
+      "message": ".tscn header has no uid= (path-only reference)"
+    }
+  ]
+}

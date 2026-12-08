@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Kilometer 2"
-config/description="Kilometer 2 — Persian (RTL) 3D driving game for Godot 4.7 / Android: six-vehicle 3D showroom, single free-follow camera, Proving Ground UI design system, Jolt vehicle physics on an engineered test track."
+config/description="Kilometer 2 — Persian (RTL) landscape-only 3D driving game for Godot 4.7 / Android: six-vehicle 3D showroom, vehicle customization workbench, Jolt physics and LAN play on the «MAP V3» industrial depot."
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.0196078, 0.0235294, 0.0313726, 1)

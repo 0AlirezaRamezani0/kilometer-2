@@ -68,11 +68,11 @@
 
 `docs/gallery/showroom/12-plate-sport-pride.png` · منبع: `assets/ui/loading/plate_pride.png`
 
-### Saipa Pride 132
+### IKCO Dena Plus
 
-<img src="showroom/13-plate-saipa-pride-132.png" width="100%" alt="Saipa Pride 132">
+<img src="showroom/18-plate-ikco-dena-plus.png" width="100%" alt="IKCO Dena Plus">
 
-`docs/gallery/showroom/13-plate-saipa-pride-132.png` · منبع: `assets/ui/loading/plate_pride132.png`
+`docs/gallery/showroom/18-plate-ikco-dena-plus.png` · source-package render composed into the in-game loading plate.
 
 ### IKCO Tara
 
@@ -86,19 +86,19 @@
 
 `docs/gallery/showroom/15-plate-renault-megan.png` · منبع: `assets/ui/loading/plate_megan.png`
 
-### Saipa Quick
+### Peugeot Pars TU5
 
-<img src="showroom/16-plate-saipa-quick.png" width="100%" alt="Saipa Quick">
+<img src="showroom/19-plate-peugeot-pars-tu5.png" width="100%" alt="Peugeot Pars TU5">
 
-`docs/gallery/showroom/16-plate-saipa-quick.png` · منبع: `assets/ui/loading/plate_quick.png`
+`docs/gallery/showroom/19-plate-peugeot-pars-tu5.png` · source-package render composed into the in-game loading plate.
 
-### IKCO Samand EF7
+### Peugeot 206 SD
 
-<img src="showroom/17-plate-ikco-samand-ef7.png" width="100%" alt="IKCO Samand EF7">
+<img src="showroom/20-plate-peugeot-206-sd.png" width="100%" alt="Peugeot 206 SD">
 
-`docs/gallery/showroom/17-plate-ikco-samand-ef7.png` · منبع: `assets/ui/loading/plate_samand.png`
+`docs/gallery/showroom/20-plate-peugeot-206-sd.png` · source-package render composed into the in-game loading plate.
 
-> نسخه‌های عمودی همین تصاویر برای موبایل با پسوند `_portrait` در `assets/ui/loading/` موجود است.
+> رندرهای خودرو برای منوی انتخاب از `assets/ui/vehicle_cards/` و صفحات بارگذاری افقی/عمودی از `assets/ui/loading/` استفاده می‌شوند. مجوزهای منابع اولیهٔ هر مدل را پیش از توزیع تجاری بررسی کنید.
 
 ---
 
