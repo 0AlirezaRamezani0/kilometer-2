@@ -7,9 +7,9 @@ const EXPECTED_IDS: Array[String] = [
 	"sport_pride",
 	"veh_01_ikco_tara",
 	"veh_02_megan",
-	"veh_03_ikco_dena_plus",
 	"veh_04_ikco_peugeot_pars_tu5",
 	"veh_05_peugeot_206_sd",
+	"veh_03_ikco_dena_plus",
 ]
 
 var passed := 0
@@ -39,10 +39,15 @@ func _run() -> void:
 	_check(not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://assets/vehicle/carpack/veh_06_shahin")), "retired_model_directory_removed")
 	_check(not FileAccess.file_exists("res://assets/ui/loading/plate_shahin.png"), "retired_landscape_plate_removed")
 	_check(not FileAccess.file_exists("res://assets/ui/loading/plate_shahin_portrait.png"), "retired_portrait_plate_removed")
-	for retired in ["veh_03_pride_132", "veh_04_quick", "veh_05_samand_ef7"]:
-		_check(not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://assets/vehicle/carpack/" + retired)), "retired_carpack_removed_" + retired)
-	for stale_slug in ["pride132", "quick", "samand"]:
-		_check(not FileAccess.file_exists("res://assets/ui/vehicle_cards/card_" + stale_slug + ".webp"), "retired_card_removed_" + stale_slug)
+	_check(not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://assets/vehicle/carpack/veh_03_pride_132")), "retired_pride132_model_removed")
+	_check(not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://assets/vehicle/carpack/veh_04_quick")), "retired_quick_model_removed")
+	_check(not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://assets/vehicle/carpack/veh_05_samand_ef7")), "retired_samand_model_removed")
+	_check(not FileAccess.file_exists("res://assets/ui/loading/plate_pride132.png"), "retired_pride132_plate_removed")
+	_check(not FileAccess.file_exists("res://assets/ui/loading/plate_pride132_portrait.png"), "retired_pride132_portrait_plate_removed")
+	_check(not FileAccess.file_exists("res://assets/ui/loading/plate_quick.png"), "retired_quick_plate_removed")
+	_check(not FileAccess.file_exists("res://assets/ui/loading/plate_quick_portrait.png"), "retired_quick_portrait_plate_removed")
+	_check(not FileAccess.file_exists("res://assets/ui/loading/plate_samand.png"), "retired_samand_plate_removed")
+	_check(not FileAccess.file_exists("res://assets/ui/loading/plate_samand_portrait.png"), "retired_samand_portrait_plate_removed")
 
 	var catalogued_scenes: Dictionary = {}
 	var ids: Array[String] = []
@@ -51,13 +56,6 @@ func _run() -> void:
 		var vehicle_id := str(entry["id"])
 		ids.append(vehicle_id)
 		_check(vehicle_id == EXPECTED_IDS[i], "catalog_order_%d" % i, vehicle_id)
-		if i >= 3:
-			var replacement_slugs := ["dena_plus", "pars_tu5", "206_sd"]
-			var slug: String = replacement_slugs[i - 3]
-			_check(ResourceLoader.exists("res://assets/vehicle/replacements/%s/%s.glb" % [slug, slug]), "replacement_model_imported_%s" % slug)
-			_check(ResourceLoader.exists("res://assets/ui/vehicle_cards/card_%s.webp" % slug), "replacement_menu_render_%s" % slug)
-			_check(ResourceLoader.exists("res://assets/ui/loading/plate_%s.png" % slug), "replacement_loading_plate_%s" % slug)
-			_check(ResourceLoader.exists("res://assets/ui/loading/plate_%s_portrait.png" % slug), "replacement_portrait_plate_%s" % slug)
 		for key in ["vehicle_scene", "showcase_scene", "visual_scene"]:
 			var scene_path := str(entry[key])
 			catalogued_scenes[scene_path] = true

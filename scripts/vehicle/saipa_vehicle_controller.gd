@@ -24,17 +24,17 @@ enum GearState {
 @export var vehicle_name_fa: String = "پراید اسپرت"
 
 @export_group("Mass & Center of Mass")
-@export_range(500.0, 2500.0, 10.0) var vehicle_mass_kg: float = 950.0
-@export var center_of_mass_local: Vector3 = Vector3(0.0, 0.20, 0.08)
+@export_range(80.0, 2500.0, 5.0) var vehicle_mass_kg: float = 950.0
+@export var center_of_mass_local: Vector3 = Vector3(0.0, 0.2, 0.08)
 
 @export_group("Powertrain & Brakes")
-@export_range(500.0, 8000.0, 50.0) var max_engine_force_n: float = 2650.0
-@export_range(300.0, 5000.0, 50.0) var max_reverse_force_n: float = 1550.0
+@export_range(80.0, 8000.0, 10.0) var max_engine_force_n: float = 2650.0
+@export_range(50.0, 5000.0, 10.0) var max_reverse_force_n: float = 1550.0
 @export_range(60.0, 260.0, 5.0) var max_forward_speed_kmh: float = 165.0
 @export_range(15.0, 60.0, 1.0) var max_reverse_speed_kmh: float = 36.0
 @export_range(5.0, 150.0, 1.0) var service_brake_force: float = 68.0
 @export_range(10.0, 200.0, 1.0) var handbrake_rear_force: float = 85.0
-@export_range(0.0, 15.0, 0.2) var coast_engine_drag_brake: float = 1.8
+@export_range(0.0, 15.0, 0.2) var coast_engine_drag_brake: float = 0.31
 
 @export_group("Steering")
 @export_range(15.0, 45.0, 0.5) var max_steer_angle_low_speed_deg: float = 31.0
@@ -43,22 +43,22 @@ enum GearState {
 @export_range(2.0, 20.0, 0.5) var steer_response_rate: float = 8.0
 
 @export_group("Suspension & Tires")
-@export_range(0.20, 0.50, 0.001) var wheel_radius_m: float = 0.3032
-@export_range(0.05, 0.30, 0.005) var suspension_rest_length_m: float = 0.12
+@export_range(0.10, 0.50, 0.001) var wheel_radius_m: float = 0.303
+@export_range(0.05, 0.30, 0.005) var suspension_rest_length_m: float = 0.156
 @export_range(0.05, 0.35, 0.005) var suspension_travel_m: float = 0.16
 ## How far the visual tyre may hang below / rise above its rest centre before it would
 ## leave the wheel arch. These were two magic numbers (0.0932 / 0.0868) tuned on the
 ## Saipa rig and then applied to every car; they are per-car configuration now.
 @export_range(0.0, 0.25, 0.001) var visual_wheel_drop_m: float = 0.0932
 @export_range(0.0, 0.25, 0.001) var visual_wheel_rise_m: float = 0.0868
-@export_range(20.0, 120.0, 1.0) var suspension_stiffness: float = 58.0
-@export_range(2000.0, 30000.0, 250.0) var suspension_max_force_n: float = 12000.0
-@export_range(0.5, 10.0, 0.1) var damping_compression: float = 2.8
-@export_range(0.5, 10.0, 0.1) var damping_relaxation: float = 3.6
+@export_range(5.0, 120.0, 0.5) var suspension_stiffness: float = 40.13
+@export_range(300.0, 30000.0, 50.0) var suspension_max_force_n: float = 12000.0
+@export_range(0.5, 10.0, 0.1) var damping_compression: float = 2.695
+@export_range(0.5, 10.0, 0.1) var damping_relaxation: float = 3.467
 @export_range(0.5, 5.0, 0.05) var front_tire_friction_slip: float = 1.92
 @export_range(0.5, 5.0, 0.05) var rear_tire_friction_slip: float = 1.98
 @export_range(0.0, 0.4, 0.01) var wheel_roll_influence: float = 0.03
-@export_range(0.0, 8000.0, 100.0) var anti_roll_stiffness_nm: float = 2600.0
+@export_range(0.0, 8000.0, 100.0) var anti_roll_stiffness_nm: float = 428.26
 
 @export_group("Safety & Reset")
 @export var auto_recover_rollover: bool = true
@@ -118,12 +118,6 @@ var vis_wheel_rr: Node3D = null
 ## Generated state, not a scene flag: true when the pivots came from the rig itself.
 ## Kept public because the QA suites and the rig audit report on it.
 var wheels_in_visual_rig: bool = false
-@onready var visual_model: VehicleVisualModel = _find_visual_rig()
-
-
-var _wheel_mesh_instances: Array[MeshInstance3D] = []
-var _phys_wheels: Array[VehicleWheel3D] = []
-var _vis_wheels: Array[Node3D] = []
 ## K2 wheel-rest fix: authored rest basis of each visual pivot (local to its parent)
 ## plus the constant parent-to-body basis conversion, captured once before the first
 ## pose. Imported GLB rigs sit under a 180° axis-correction pivot; the old basis write
@@ -131,6 +125,12 @@ var _vis_wheels: Array[Node3D] = []
 ## (rims faced the camera from the inner side, tires ran mirrored).
 var _wheel_rest_basis: Array[Basis] = []
 var _wheel_frame_conv: Array[Basis] = []
+@onready var visual_model: VehicleVisualModel = _find_visual_rig()
+
+
+var _wheel_mesh_instances: Array[MeshInstance3D] = []
+var _phys_wheels: Array[VehicleWheel3D] = []
+var _vis_wheels: Array[Node3D] = []
 var _contact_shadow: MeshInstance3D = null
 var _contact_shadow_mat: StandardMaterial3D = null
 static var _contact_shadow_tex: ImageTexture = null
@@ -263,7 +263,7 @@ func _setup_contact_shadow() -> void:
 
 ## Largest XZ footprint of any box in the compound collision hull (metres).
 func _contact_shadow_footprint() -> Vector2:
-	var widest := Vector2(2.24, 4.72)
+	var widest := Vector2.ZERO
 	for ch in get_children():
 		if not (ch is CollisionShape3D):
 			continue
@@ -273,7 +273,7 @@ func _contact_shadow_footprint() -> Vector2:
 		var xf := (ch as CollisionShape3D).transform
 		widest.x = maxf(widest.x, box.size.x * absf(xf.basis.x.x) + box.size.z * absf(xf.basis.z.x))
 		widest.y = maxf(widest.y, box.size.z * absf(xf.basis.z.z) + box.size.x * absf(xf.basis.x.z))
-	return widest
+	return widest if widest != Vector2.ZERO else Vector2(2.24, 4.72)
 
 
 func _share_wheel_materials() -> void:
@@ -328,6 +328,9 @@ func set_spawn_transform(t: Transform3D) -> void:
 ## Applies all @export vehicle parameters to VehicleBody3D and its 4 VehicleWheel3D nodes.
 func apply_tuning_parameters() -> void:
 	mass = vehicle_mass_kg
+	# Layer scheme (Phase 6): L1 ribbon/props, L2 bridge art, L4 camera-only
+	# wings. Cars collide L1+L2 and must IGNORE L4 (drive under the fins).
+	collision_mask = collision_mask | 2
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = center_of_mass_local
 	continuous_cd = true

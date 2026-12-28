@@ -1,0 +1,60 @@
+[gd_scene load_steps=6 format=3]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0"]
+size = Vector3(10.5, 5.0, 1.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
+size = Vector3(10.5, 5.0, 1.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2"]
+size = Vector3(10.5, 5.0, 1.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3"]
+size = Vector3(10.5, 5.0, 1.2)
+
+[node name="RioTrack_Triggers" type="Node3D"]
+metadata/note = "Gameplay trigger volumes for the Rio track. Add as a sibling of the imported rio_track.glb root (both are at the world origin)."
+
+[node name="TRG_StartFinish" type="Area3D" parent="." groups=["race_gate"]]
+transform = Transform3D(0.986021, 0, -0.16662, 0, 1, 0, -0.16662, -0, -0.986021, 58.1645, -9.09629, -173.139)
+metadata/trigger_type = "start_finish"
+metadata/gate_order = 0
+metadata/track_direction = Vector2(0.1666, 0.986)
+metadata/arc_length_m = 1093.37
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TRG_StartFinish"]
+shape = SubResource("BoxShape3D_0")
+
+[node name="TRG_Checkpoint_01" type="Area3D" parent="." groups=["race_gate"]]
+transform = Transform3D(0.994378, 0, 0.10589, 0, 1, 0, 0.10589, -0, -0.994378, 115.632, -9.09609, 177.404)
+metadata/trigger_type = "checkpoint"
+metadata/gate_order = 1
+metadata/track_direction = Vector2(-0.1059, 0.9944)
+metadata/arc_length_m = 1451.74
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TRG_Checkpoint_01"]
+shape = SubResource("BoxShape3D_1")
+
+[node name="TRG_Checkpoint_02" type="Area3D" parent="." groups=["race_gate"]]
+transform = Transform3D(-0.533291, 0, -0.845932, 0, 1, 0, -0.845932, -0, 0.533291, -136.101, 8.4708, 169.209)
+metadata/trigger_type = "checkpoint"
+metadata/gate_order = 2
+metadata/track_direction = Vector2(0.8459, -0.5333)
+metadata/arc_length_m = 1810.1
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TRG_Checkpoint_02"]
+shape = SubResource("BoxShape3D_2")
+
+[node name="TRG_Checkpoint_03" type="Area3D" parent="." groups=["race_gate"]]
+transform = Transform3D(-0.881261, 0, -0.47263, 0, 1, 0, -0.47263, -0, 0.881261, -42.8114, -8.9249, -65.4459)
+metadata/trigger_type = "checkpoint"
+metadata/gate_order = 3
+metadata/track_direction = Vector2(0.4726, -0.8813)
+metadata/arc_length_m = 2168.46
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TRG_Checkpoint_03"]
+shape = SubResource("BoxShape3D_3")
+
+[node name="Start_Position" type="Marker3D" parent="."]
+transform = Transform3D(-0.98602, 0, 0.16662, 0, 1, 0, -0.16662, -0, -0.98602, 58.1645, -11.0963, -173.139)
+metadata/forward = Vector2(0.1666, 0.986)

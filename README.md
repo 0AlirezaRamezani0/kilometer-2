@@ -4,93 +4,45 @@
 
 This repository is the authoritative six-car source: a **landscape-only Android menu**, the **«MAP V3» industrial depot**, local LAN, per-car garage customization, and a gesture-owning vehicle rail. Dragging, wheel input, and arrow keys scroll the rail without changing the chosen car; activating a card selects it. The 16 px drag deadzone, inertial settling, segmented progress, and slab-coloured edge fades remain. Older version labels in the changelog are historical.
 
-Current release: **v0.3.4.26** (display label `v0.3.4 stable`) · Android `versionCode` **26** · Windows metadata **0.3.4.26**. <!-- k2-release -->
+Current release: **v0.3.5.3** · Android `versionCode` **30** · Windows metadata **0.3.5.3.30**. <!-- k2-release -->
 
 **UI/UX redesign handoff (`0.3.4.23`, 2026-12-04):** this tree includes the V6 dark-sport UI refresh — WCAG-AA token palette (`PRIMARY_CONTAINER #BC3E0A` 5.18:1), role-based Persian typography (Estedad display/numeric, Sahel prose/settings, Shabnam captions/eyebrows), `offset_transform`-based motion with full reduced-motion coverage, a two-column Help layout, content-hugging HUD quick settings, and responsive LAN/wheel fixes across 8 viewport/scale targets. Requires **Godot 4.7.2-stable** (GL Compatibility + Jolt; no third-party addons). Open `project.godot`, let the first `--import` finish, and run `res://scenes/ui/main_menu.tscn` (or `F5`). See `CHANGELOG.md` (`0.3.4.23`) and `tests/test_v6_motion_and_typography.gd`.
 
-This source-only camera-fix release is based on the prior v0.3.5 card Studio, retaining its focus, spacing, multirow and scroll improvements. The Studio now fits the complete vehicle rotation instead of changing the camera projection every 0.35 seconds or when a drag ends. Its requested display name is **v0.3.4 stable**; this label does not mean the project was rolled back to the older v0.3.4 source. Builds are not committed to the tree — download the signed Android APK and the Windows/Linux packages from [Releases](https://github.com/0AlirezaRamezani0/kilometer-2/releases). See `documentation/TESTING.md` for checks and limitations.
+This source-only camera-fix release is based on the prior v0.3.5 card Studio, retaining its focus, spacing, multirow and scroll improvements. The Studio now fits the complete vehicle rotation instead of changing the camera projection every 0.35 seconds or when a drag ends. Its requested display name is **v0.3.4 stable**; this label does not mean the project was rolled back to the older v0.3.4 source. No APK, EXE, PCK or other build output accompanies this release. See `documentation/TESTING.md` for checks and limitations.
 
 ## Gallery
 
 <p align="center">
+  <img src="docs/gallery/brand/01-app-icon-512.png" width="120" alt="Kilometer 2 icon">
+  &nbsp;&nbsp;
   <img src="docs/gallery/brand/06-kilometer-logotype.png" width="360" alt="KILOMETER">
 </p>
 
-<p align="center">
-  <b>v0.3.4.26</b> — six Iranian-market cars · «MAP V3» depot · LAN co-op · landscape Android<br>
-  <sub>Every plate below is a real Blender Cycles render lifted straight out of this source tree
-  (<code>assets/ui/loading/</code>, <code>assets/ui/vehicle_cards/</code>, <code>docs/gallery/</code>) —
-  no mockups, no screenshots of mockups.</sub>
-</p>
+<p align="center"><i>Persian (RTL) 3D driving — six Iranian-market cars, a 446 m industrial depot map, LAN multiplayer; Android landscape orientation.</i></p>
 
-<p align="center">
-  <img src="docs/renders/v0.3.4.26/hero/intro-dena-plus.jpg" width="100%" alt="Dena Plus — the v0.3.4.26 loading-screen hero plate">
-</p>
+<img src="docs/gallery/showroom/10-plate-intro.png" width="100%" alt="Three generations of Iranian cars — intro plate">
 
-<p align="center"><sub><b>The hero plate</b> · the loading screen now opens on a single registered
-<b>IKCO Dena Plus</b>, three-quarter front, on the black studio floor with new lamp-glass brake lenses.</sub></p>
-
-### The three replacement cars — new in 0.3.4.26
+| | |
+|---|---|
+| <img src="assets/ui/loading/plate_map.png" width="440" alt="«MAP V3» depot — aerial"> | <img src="docs/gallery/showroom/12-plate-sport-pride.png" width="440" alt="Sport Pride"> |
+| **The depot (MAP V3)** — 446 × 398 m walled yard, oblique aerial | **Sport Pride** — the default car, on the studio floor |
 
 <table>
 <tr>
-<td width="33%" align="center"><img src="docs/renders/v0.3.4.26/cars/dena-plus.jpg" alt="IKCO Dena Plus"><br><b>IKCO Dena Plus</b><br><sub>merged <code>Headlights_And_Taillights</code> mesh · no floating lamp parts</sub></td>
-<td width="33%" align="center"><img src="docs/renders/v0.3.4.26/cars/pars-tu5.jpg" alt="Peugeot Pars TU5"><br><b>Peugeot Pars TU5</b><br><sub>red-segment tail-lens mask baked by <code>tools/make_tail_lens_masks.gd</code></sub></td>
-<td width="33%" align="center"><img src="docs/renders/v0.3.4.26/cars/206-sd.jpg" alt="Peugeot 206 SD"><br><b>Peugeot 206 SD</b><br><sub>sedan body, corrected wheel rotation and ride height</sub></td>
+<td width="33%"><img src="docs/gallery/showroom/14-plate-ikco-tara.png" alt="IKCO Tara"><br><sub><b>IKCO Tara</b></sub></td>
+<td width="33%"><img src="docs/gallery/showroom/13-plate-saipa-pride-132.png" alt="Saipa Pride 132"><br><sub><b>Saipa Pride 132</b></sub></td>
+<td width="33%"><img src="docs/gallery/showroom/16-plate-saipa-quick.png" alt="Saipa Quick"><br><sub><b>Saipa Quick</b></sub></td>
+</tr>
+<tr>
+<td><img src="docs/gallery/showroom/15-plate-renault-megan.png" alt="Renault Megan"><br><sub><b>Renault Megan</b></sub></td>
+<td><img src="docs/gallery/showroom/17-plate-ikco-samand-ef7.png" alt="IKCO Samand EF7"><br><sub><b>IKCO Samand EF7</b></sub></td>
+<td><img src="docs/gallery/brand/03-boot-splash.png" alt="Boot splash"><br><sub><b>Boot splash</b></sub></td>
 </tr>
 </table>
 
 <p align="center">
-  <img src="docs/renders/v0.3.4.26/cars/dena-plus-portrait.jpg" width="24%" alt="Dena Plus — portrait plate">
-  <img src="docs/renders/v0.3.4.26/cars/pars-tu5-portrait.jpg" width="24%" alt="Pars TU5 — portrait plate">
-  <img src="docs/renders/v0.3.4.26/cars/206-sd-portrait.jpg" width="24%" alt="206 SD — portrait plate">
-</p>
-
-<p align="center"><sub><b>Portrait plates</b> · the same three cars on the 900 × 1600 vertical layout,
-for phones held both ways — each one ships with the game as a loading plate.</sub></p>
-
-### The rest of the roster
-
-<table>
-<tr>
-<td width="33%" align="center"><img src="docs/renders/v0.3.4.26/cars/pride.jpg" alt="Sport Pride"><br><b>Sport Pride</b><br><sub>baseline default · white show livery</sub></td>
-<td width="33%" align="center"><img src="docs/renders/v0.3.4.26/cars/tara.jpg" alt="IKCO Tara"><br><b>IKCO Tara</b><br><sub>silver, the newest IKCO platform in the set</sub></td>
-<td width="33%" align="center"><img src="docs/renders/v0.3.4.26/cars/megan.jpg" alt="Renault Megan"><br><b>Renault Megan</b><br><sub>the odd one out — French, quiet, quick</sub></td>
-</tr>
-</table>
-
-### Where you actually drive
-
-<table>
-<tr>
-<td width="62%"><img src="docs/renders/v0.3.4.26/hero/map-v3-depot.jpg" width="100%" alt="«MAP V3» industrial depot — oblique aerial"></td>
-<td width="38%"><img src="docs/renders/v0.3.4.26/env/sky-06-panorama.jpg" width="100%" alt="Sky 06 panorama"></td>
-</tr>
-<tr>
-<td><sub><b>«MAP V3»</b> — 446 × 398 m walled depot: hangars, oil tanks, containers, pipes, imported as one
-merged mobile GLB (61 draw calls instead of 1 863) with 832 surveyed collision boxes.</sub></td>
-<td><sub><b>Sky 06</b> — the panorama swapped in for this build (Screaming Brain Studios, CC0,
-1024 × 512, ETC2 + S3TC), with tone-map exposure trimmed to 0.88.</sub></td>
-</tr>
-</table>
-
-### Identity
-
-<table>
-<tr>
-<td width="25%" align="center"><img src="docs/renders/v0.3.4.26/brand/app-icon-512.png" width="88" alt="App icon"><br><sub>App icon</sub></td>
-<td width="25%" align="center"><img src="docs/renders/v0.3.4.26/brand/android-launcher-512.png" width="88" alt="Android launcher"><br><sub>Android launcher</sub></td>
-<td width="25%" align="center"><img src="docs/renders/v0.3.4.26/brand/k2-mark.png" width="88" alt="K2 mark"><br><sub>K2 mark</sub></td>
-<td width="25%" align="center"><img src="docs/renders/v0.3.4.26/brand/boot-splash.png" width="88" alt="Boot splash"><br><sub>Boot splash</sub></td>
-</tr>
-</table>
-
-<p align="center">
-  <b>Full render gallery</b> — every landscape + portrait plate, the vehicle cards and the brand set:
-  <a href="docs/gallery/README.md">docs/gallery/</a> ·
-  <a href="docs/renders/v0.3.4.26/">docs/renders/v0.3.4.26/</a> ·
-  <b>Builds:</b>
-  <a href="https://github.com/0AlirezaRamezani0/kilometer-2/releases/tag/v0.3.4.26">Releases → v0.3.4.26</a>
+  <b>Gallery:</b> six selected-car plates, the intro plate, the K2 mark and app icons —
+  <a href="docs/gallery/README.md">docs/gallery/</a>
 </p>
 
 ## Overview
@@ -105,7 +57,7 @@ merged mobile GLB (61 draw calls instead of 1 863) with 832 surveyed collision b
 - **Showroom-first flow.** Vehicle selection happens only in the main-menu 3D showroom (prev/next, rotating stage, live specs). The choice is persisted and locked for the whole driving session — there is no in-game vehicle switching anywhere.
 - **One camera.** A single free-follow chase camera (SpringArm3D) with adjustable FOV, smoothing and distance. No camera modes, no switching.
 - **One settings system.** One shared settings panel (menu + pause) backed by a static ConfigFile store. Graphics tier is owned by settings alone and is applied at scene start or on explicit user change — never as a side effect of spawning/switching anything.
-- **Six vehicles.** Sport Pride (baseline default), IKCO Tara, Renault Megan, IKCO Dena Plus, Peugeot Pars TU5, and Peugeot 206 SD — each with measured mass, wheelbase, and wheel radius. The catalog, engine-audio arrays, previews, and vehicle scenes are kept in sync.
+- **Six vehicles.** Sport Pride (baseline default), IKCO Tara, Renault Megan, Saipa Pride 132, Saipa Quick, and IKCO Samand EF7 — each with measured mass, wheelbase, and wheel radius. The catalog, engine-audio arrays, previews, and vehicle scenes are kept in sync.
 - **Persian RTL UI — "Proving Ground" design system.** One token-driven theme (`UiTheme`), Estedad headings/buttons, Vazirmatn body/captions, explicit RTL paragraphs, Persian digits in prose and Latin digits in instruments, focus-trapped overlays, device-aware prompts (keyboard / gamepad / touch), UI scale 85–150 % and reduced motion. Android multi-touch controls (buttons / rotary wheel / analog bar), keyboard and gamepad support. See `documentation/DESIGN_SYSTEM.md` and `documentation/UX_ARCHITECTURE.md`.
 - **«MAP V3» industrial depot (v0.3.3).** A 446 × 398 m walled depot — hangars, oil tanks, cargo containers, pallets, pipes — imported as **one merged mobile GLB: 61 draw calls instead of 1,863**, 255,306 tris, 55 embedded textures at half resolution (50.9 MB decoded; 19.0 MB file), and collision surveyed offline into 832 boxes (`tools/map_survey/survey.py`) baked into a single concave shape — the driving scene is *lighter* than before the map (514 nodes vs 572). The circuit game mode (lap clock, sector gates, start-lights countdown) is retired; the map is free driving.
 - **Unified Garage & Vehicle Customization.** The new Custom Studio places the car at centre stage above a full-width bottom editing dock, with circular paint/rim swatches, a separate screen header, responsive RTL controls, live tuning effects, per-car saving, and guarded reset. The original graphite/vermilion palette is retained; small layouts wrap, stack and scroll while preserving the vehicle preview. See `documentation/CUSTOMIZATION_REDESIGN.md`. The main-menu dock opens a dedicated **«گاراژ و خودروها»** submenu over the live 3D turntable: **«انتخاب خودرو»** (six vehicles) and the **«شخصی‌سازی»** studio (12 body paint presets, 4 finishes including gloss/metallic/matte/chrome, 5 cabin-window tint levels isolated from clear lamps, rim colors where the rig supports them, 4 ride-height levels, and Jolt tuning for engine, brakes, suspension, and tire grip — persisted per vehicle and synced over LAN).

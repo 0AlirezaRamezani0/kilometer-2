@@ -77,6 +77,7 @@ func run_audit() -> bool:
 	print("  [INFO] World AABB min=%s max=%s size=%s" % [str(min_pt), str(max_pt), str(size)])
 
 	check_approx(min_pt.y, 0.0, 0.015, "tires_rest_on_ground_y_zero")
+	# Source asset dims at original full size (x0.55 shrink removed).
 	check_approx(size.x, 2.0735, 0.05, "vehicle_width_matches_source")
 	check_approx(size.y, 1.4448, 0.05, "vehicle_height_matches_source")
 	check_approx(size.z, 4.5970, 0.05, "vehicle_length_matches_source")

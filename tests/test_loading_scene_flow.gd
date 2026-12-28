@@ -49,7 +49,7 @@ func _run_all() -> void:
 	check(ResourceLoader.exists("res://scenes/ui/loading_scene.tscn"), "loading_scene_exists")
 
 	# Pick vehicle index 0 (Saipa Pride) and trigger solo race transition
-	SettingsManager.selected_vehicle_index = 3
+	SettingsManager.selected_vehicle_index = 0
 	var finished_count := [0]
 	st.connect("loading_finished", func() -> void: finished_count[0] += 1)
 
@@ -69,7 +69,7 @@ func _run_all() -> void:
 		var rule := ls.find_child("ProgressRule", true, false) as ColorRect
 		check(plate != null and plate.texture != null, "loading_scene_shows_hero_plate",
 			str(plate.texture.resource_path if plate != null and plate.texture != null else ""))
-		check(plate != null and plate.texture != null and plate.texture.resource_path.contains("plate_dena_plus"),
+		check(plate != null and plate.texture != null and plate.texture.resource_path.contains("plate_pride"),
 			"solo_drive_uses_selected_vehicle_plate")
 		check(scrim != null and scrim.texture != null, "loading_scene_bottom_scrim_has_texture")
 		check(logo != null and logo.texture != null, "loading_scene_shows_kilometer_logotype")

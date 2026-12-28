@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dyen04p2o8y6i"
+
+[deps]
+
+files=["res://qa/rio/rio_tris.wx.translation", "res://qa/rio/rio_tris.wy.translation", "res://qa/rio/rio_tris.wz.translation", "res://qa/rio/rio_tris.uv.translation"]
+
+source_file="res://qa/rio/rio_tris.csv"
+dest_files=["res://qa/rio/rio_tris.wx.translation", "res://qa/rio/rio_tris.wy.translation", "res://qa/rio/rio_tris.wz.translation", "res://qa/rio/rio_tris.uv.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

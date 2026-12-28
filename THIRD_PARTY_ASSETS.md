@@ -248,3 +248,32 @@ Exported from the delivered original, weld only.
 | Optimisation (this repo) | `gltf/embedded_image_handling=2` (embedded import, no loose textures), shadow-caster pruning, 832 surveyed box colliders, single 1,200 m ground plate — see `documentation/DEPOT_MAP.md` |
 | Licence | **not stated in the delivered package**; supplied by the project owner. Treated like the garage stage: fine for the internal/free build, needs written clarification before any paid/public release (`LICENSES.md` §10). |
 | Generated plans | `assets/map/obstacles.json`, `assets/map/ground.json` — produced by `tools/map_survey/survey.py` from the GLB; regenerate after any art change |
+
+## 10) Gauntlet circuit — **IN USE (v0.3.5 race mode)**
+
+| Item | Value |
+|---|---|
+| File in repo | `assets/race/gauntlet.glb` (10.5 MB, 102 mesh primitives, 100 embedded textures) |
+| Delivered as | `rumble_racing_-_the_gauntlet.glb` (owner-supplied input for v0.3.5) |
+| Declared in file | title "rumble racing - the gauntlet", author `amogusstrikesback2`, licence `CC-BY-4.0`, generator `Sketchfab-0.28.0` (glTF `asset.extras` / Sketchfab metadata inside the GLB binary) |
+| Content | closed octagonal circuit, flat-bottom channel (median surface Y = 0.3008 m in Godot world space), raised shoulders (Y ≈ 1.25 m), kerbs, tunnels, grandstands and skybox shells |
+| Runtime treatment | three skybox-shell primitives (nodes `Object_208/209/210`, global AABB > 400 m) are hidden by rule at race start; all track surface primitives stay visible. Physics uses a separately surveyed banked ribbon (`scripts/race/gauntlet_track_data.gd`, `gauntlet_collision_builder.gd`) — see `documentation/GAUNTLET_TRACK_SURVEY.md` |
+| Attribution | CC BY 4.0 requires credit to the author when redistributing. The declaration above comes from the file itself and was not independently verified against the Sketchfab page (no network verification in the sandbox). |
+| Release status | supplied by the project owner for this build; **public/paid release needs the owner's licence decision** (recorded as pending in the v0.3.5 final report) |
+
+## 11) Rio race sky and coast extension — **IN USE (v0.3.5.3)**
+
+| Item | Value |
+|---|---|
+| Sky file | `assets/environment/sky/k2_race_sky_37.png` (2048×1024 equirect PNG, 585 KB) |
+| Sky source | Poly Haven «sky_37» — https://polyhaven.com/a/sky_37 — **CC0 1.0** (public domain; attribution not required) |
+| Sky use | `scripts/race/rio_race.gd` (`_build_environment`): single `PanoramaSkyMaterial` panorama for background + ambient + reflections; the package's baked `Sky_Dome` is hidden |
+| Sky superseded | `k2_race_sky_hdri.hdr`, `k2_race_sky_skyonly.jpg` (Poly Haven «Wasteland Clouds (Pure Sky)», CC0) — files removed, no script references them |
+| Sand file | `assets/race/rio_package/rio_beach_sand.jpg` (1024×1024 square crop, 354 KB) |
+| Sand source | Unsplash photo `daniel-straub-n5HOJGtYt4Q-unsplash.jpg` by Daniel Straub — https://unsplash.com/photos/n5HOJGtYt4Q — **Unsplash License** (free use incl. commercial; credit not required, given voluntarily) |
+| Sand use | `scripts/race/rio_coast_extension.gd`: tiled sand texture of the extended beach (runtime mesh beside the package; `rio_track.glb` untouched) |
+| Sea file | `assets/race/rio_package/rio_sea_water.jpg` (1024×1024 seamless tile, 131 KB) |
+| Sea source | Unsplash photo `lionello-delpiccolo-qEswHvOmi1c-unsplash.jpg` by Lionello Del Piccolo — https://unsplash.com/photos/qEswHvOmi1c — **Unsplash License** (free use incl. commercial; credit not required, given voluntarily) |
+| Sea use | `scripts/race/rio_coast_extension.gd` + `assets/shaders/rio_sea.gdshader`: unshaded sea plane with the tiled water photo; fades into a turquoise shallow colour near the waterline |
+| Rebrand textures | the four full-resolution K2 RACE textures in `assets/race/rio_package/` (atlas, billboards, checkpoint banner, spectators) come from the owner's supplied Tex rep folder; the package's original author/licence statement (§10 applies to the track geometry) is unchanged |
+| Licences on file | `assets/environment/sky/k2_race_sky_license.txt`, `assets/race/rio_package/rio_coast_license.txt` |

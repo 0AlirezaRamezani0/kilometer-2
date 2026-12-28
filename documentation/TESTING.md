@@ -2,7 +2,7 @@
 
 ## Current source-only release — v0.3.4 stable camera correction
 
-Current release: **v0.3.4 stable** · Android `versionCode` **26** · Windows metadata **0.3.4.26**. <!-- k2-release -->
+Current release: **v0.3.5.3** · Android `versionCode` **30** · Windows metadata **0.3.5.3.30**. <!-- k2-release -->
 
 This source-only release is based on v0.3.5; the requested label is not a rollback to the older v0.3.4. No APK, desktop executable or PCK is included.
 

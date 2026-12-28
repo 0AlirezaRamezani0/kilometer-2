@@ -131,6 +131,26 @@ static func load_settings() -> void:
 			var vid := str(VehicleCatalog.get_entry(i)["id"])
 			if cfg.has_section_key(CUSTOM_SECTION, vid):
 				vehicle_customizations[vid] = VehicleCustomization.sanitize(cfg.get_value(CUSTOM_SECTION, vid, {}))
+	# --- Vehicle migration (fleet replacement) ---
+	# Samand EF7 -> Dena Plus, Pride 132 -> Peugeot Pars TU5, Quick -> Peugeot 206 SD.
+	# Only generic appearance (paint/finish/tint) carries over; model-specific tuning
+	# (rims, ride height, handling levels) resets to factory defaults for the new body.
+	# Legacy records are also kept under their old ids, so previous data stays recoverable.
+	var legacy_map := {
+		"veh_05_samand_ef7": "veh_03_ikco_dena_plus",
+		"veh_03_pride_132": "veh_04_ikco_peugeot_pars_tu5",
+		"veh_04_quick": "veh_05_peugeot_206_sd",
+	}
+	for old_id in legacy_map.keys():
+		if cfg.has_section_key(CUSTOM_SECTION, old_id):
+			var legacy_cfg: Dictionary = VehicleCustomization.sanitize(cfg.get_value(CUSTOM_SECTION, old_id, {}))
+			vehicle_customizations[old_id] = legacy_cfg
+			var new_id := str(legacy_map[old_id])
+			if not vehicle_customizations.has(new_id):
+				var migrated_cfg: Dictionary = VehicleCustomization.sanitize({})
+				for key in ["paint_index", "finish_index", "tint_index"]:
+					migrated_cfg[key] = legacy_cfg[key]
+				vehicle_customizations[new_id] = migrated_cfg
 	_loaded = true
 
 

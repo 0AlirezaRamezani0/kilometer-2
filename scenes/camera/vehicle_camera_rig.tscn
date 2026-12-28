@@ -12,7 +12,7 @@ script = ExtResource("1_cam")
 [node name="SpringArm3D" type="SpringArm3D" parent="."]
 shape = SubResource("SphereShape3D_probe")
 spring_length = 5.4
-margin = 0.15
+margin = 0.35
 
 [node name="Camera3D" type="Camera3D" parent="SpringArm3D"]
 current = true

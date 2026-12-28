@@ -380,15 +380,9 @@ func run_checks() -> void:
 	(hud.find_child("QuickSettingsCloseButton", true, false) as Button).pressed.emit()
 	await frames(2)
 	check(not sheet.is_visible_in_tree() and not hud.btn_throttle.input_blocked, "quick_settings_close_button_closes")
-	# Tools: inside the screen, focus on first tile, action closes the sheet.
-	hud._open_tray()
-	await frames(2)
-	var tray := hud.find_child("UtilityTray", true, false) as Control
-	check(tray.is_visible_in_tree() and _inside(tray.get_global_rect(), canvas), "tools_sheet_inside_screen", str(tray.get_global_rect()))
-	check(root.gui_get_focus_owner() == hud.headlights_button, "tools_focus_first_tile")
-	hud.reset_button.pressed.emit()
-	await frames(2)
-	check(not tray.is_visible_in_tree(), "tool_action_closes_sheet")
+	# Tools tray removed at owner request: no UtilityTrayButton / UtilityTray.
+	check(hud.find_child("UtilityTrayButton", true, false) == null, "tools_tray_button_removed")
+	check(hud.find_child("UtilityTray", true, false) == null, "tools_tray_removed")
 	# Toast: one line for short text, inside the screen.
 	hud.show_toast("آزمایش پیام کوتاه")
 	await frames(3)

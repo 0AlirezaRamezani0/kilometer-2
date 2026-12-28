@@ -187,7 +187,18 @@ func _probe_car(vid: String) -> void:
 
 	# ---- suspension: rest height and pitch under braking
 	await _reset(car, 2400.0)
-	await _steps(60)
+	# rest = settled ride height (velocity gate, same protocol as rig audit;
+	# a fixed 60-frame sample catches the suspension mid-bounce on soft setups)
+	for _i in range(360):
+		await physics_frame
+		# min 2.5 s: velocity also passes zero at each bounce turnaround,
+		# so accept the gate only after the initial oscillation had time to decay
+		if _i < 150:
+			continue
+		var lv: Vector3 = car.get("linear_velocity") as Vector3
+		var av: Vector3 = car.get("angular_velocity") as Vector3
+		if lv.length() < 0.01 and av.length() < 0.02:
+			break
 	data["rest_height_m"] = snappedf(car.global_position.y, 0.0001)
 	_report[vid] = data
 	print("   0-60 %.2fs  0-100 %.2fs  vmax %.1f km/h  brake(%.0f km/h) %.1f m  lateral %.2f m  up·up %.3f  rest y %.3f"

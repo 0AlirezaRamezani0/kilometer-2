@@ -74,24 +74,24 @@ func _run() -> void:
 	await frames(8)
 	var start := menu.find_child("StartDriveButton", true, false) as Button
 	var solo := menu.find_child("SoloModeButton", true, false) as Button
-	var lan := menu.find_child("LanModeButton", true, false) as Button
+	var race := menu.find_child("RaceModeButton", true, false) as Button
 	var back := menu.find_child("ModeCancelButton", true, false) as Button
 	var overlay := menu.find_child("ModeSelectOverlay", true, false) as Control
 	var dialog := menu.find_child("ModeSelectDialog", true, false) as Control
-	check(start != null and solo != null and lan != null and back != null and overlay != null and dialog != null, "real_mode_nodes_present")
-	if start == null or solo == null or lan == null or back == null or overlay == null or dialog == null:
+	check(start != null and solo != null and race != null and back != null and overlay != null and dialog != null, "real_mode_nodes_present")
+	if start == null or solo == null or race == null or back == null or overlay == null or dialog == null:
 		menu.queue_free()
 		print("RESULT: %d passed, %d failed" % [passed, failed])
 		quit(1)
 		return
 	check(has_callback(solo.pressed, &"start_solo_drive"), "solo_button_keeps_real_callback")
-	check(has_callback(lan.pressed, &"start_lan_lobby"), "lan_button_keeps_real_callback")
+	check(has_callback(race.pressed, &"start_race_mode"), "race_button_keeps_real_callback")
 	check(has_callback(back.pressed, &"close_mode_select"), "back_button_keeps_real_callback")
 	var dialog_text := ""
 	for n in dialog.find_children("*", "Label", true, false):
 		dialog_text += (n as Label).text + "\n"
-	check(dialog_text.contains("محوطهٔ صنعتی") and dialog_text.contains("شبکهٔ محلی"), "mode_copy_names_actual_map_and_network")
-	check(not dialog_text.contains("رکورد") and not dialog_text.contains("بیابان") and not dialog_text.contains("مسابقه"), "mode_copy_does_not_advertise_retired_race")
+	check(dialog_text.contains("محوطهٔ صنعتی") and dialog_text.contains("مسابقه"), "mode_copy_names_actual_map_and_race")
+	check(not dialog_text.contains("رکورد") and not dialog_text.contains("بیابان") and not dialog_text.contains("شبکهٔ محلی"), "mode_copy_does_not_advertise_retired_lan")
 
 	# Fast repeated open/close/reopen: no detached tweens, translation or lost focus.
 	SettingsManager.reduce_motion = false
@@ -179,12 +179,12 @@ func _run() -> void:
 		await frames(4)
 		var tag := "%dx%d_s%d" % [wh.x, wh.y, int(round(scale * 100))]
 		check(inside(dialog.get_global_rect(), canvas), "dialog_inside_" + tag, str(dialog.get_global_rect()) + " canvas=" + str(canvas))
-		for b in [solo, lan, back]:
+		for b in [solo, race, back]:
 			check(b.is_visible_in_tree() and inside(b.get_global_rect(), canvas), "action_inside_" + str(b.name) + "_" + tag, str(b.get_global_rect()))
 		var factor := absf(root.get_final_transform().get_scale().y)
 		print("  METRIC %s logical=%s factor=%.3f action_px=%.1f" % [tag, str(canvas), factor, solo.size.y * factor])
 		if wh.y <= 390:
-			check(solo.size.y * factor >= 43.9 and lan.size.y * factor >= 43.9 and back.size.y * factor >= 43.9, "actions_at_least_44_rendered_px_" + tag)
+			check(solo.size.y * factor >= 43.9 and race.size.y * factor >= 43.9 and back.size.y * factor >= 43.9, "actions_at_least_44_rendered_px_" + tag)
 			check(dialog.get_global_rect().position.y * factor >= 8.0, "dialog_top_margin_at_least_8_px_" + tag)
 		if canvas.y * factor < 540.0:
 			var all_hidden := true
@@ -226,7 +226,7 @@ func _run() -> void:
 	await frames(3)
 	key("ui_left")
 	await frames(3)
-	check(root.gui_get_focus_owner() == lan, "keyboard_left_reaches_lan", str(root.gui_get_focus_owner()))
+	check(root.gui_get_focus_owner() == race, "keyboard_left_reaches_race", str(root.gui_get_focus_owner()))
 	key("ui_right")
 	await frames(3)
 	check(root.gui_get_focus_owner() == solo, "keyboard_right_returns_to_solo", str(root.gui_get_focus_owner()))

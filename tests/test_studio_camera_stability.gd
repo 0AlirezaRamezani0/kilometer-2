@@ -69,7 +69,7 @@ func _run() -> void:
 	var header := menu._studio_header as Control
 	var panel := menu._custom_panel as Control
 	check(cam != null and car != null and header != null and panel != null, "studio_camera_and_controls_exist")
-	check(VersionInfo.BUILD == "v0.3.4 stable" and VersionInfo.CODE > 21, "requested_version_and_monotonic_android_code", VersionInfo.BUILD)
+	check(VersionInfo.BUILD == "v0.3.5" and VersionInfo.CODE > 23, "requested_version_and_monotonic_android_code", VersionInfo.BUILD)
 	var center := car.global_position + Vector3(0.0, 0.8, 0.0)
 	var prev := cam.unproject_position(center)
 	var base_size := cam.size

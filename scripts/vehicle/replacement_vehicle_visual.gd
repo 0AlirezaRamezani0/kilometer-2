@@ -410,8 +410,23 @@ func set_body_lift(lift_m: float) -> void:
 	if _body_lift != null:
 		_body_lift.position.y = clampf(lift_m, -0.09, 0.07)
 
+## LOD exemption: wheel meshes (inside the pivots) and any large-volume mesh
+## (shell, glasshouse, interior tub) must never distance-cull — at tier 0 they
+## would vanish at 45 m while the car is still mid-room. Mirrors the carpack
+## rigs' policy (only small detail meshes cull). See qa/vehicle_rig_audit.gd.
+func _lod_exempt(mi: MeshInstance3D) -> bool:
+	var p: Node = mi
+	while p != null:
+		for wp in _wheel_pivots:
+			if wp == p:
+				return true
+		p = p.get_parent()
+	var scaled: Vector3 = mi.global_transform.basis * mi.get_aabb().size
+	return scaled.length() > 1.5
+
+
 func set_vehicle_lod_tier(tier: int) -> void:
 	var end_dist: float = [45.0, 90.0, 160.0][clampi(tier, 0, 2)]
 	for n in find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		mi.visibility_range_end = end_dist
+		mi.visibility_range_end = 0.0 if _lod_exempt(mi) else end_dist

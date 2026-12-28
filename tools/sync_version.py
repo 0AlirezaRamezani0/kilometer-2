@@ -25,7 +25,7 @@ def read_version() -> tuple[str, str, str]:
     if not (base and track and code):
         raise SystemExit("version_info.gd: BASE/TRACK/CODE constants not found")
     base_version = base.group(1)
-    if not re.fullmatch(r"v\d+\.\d+\.\d+", base_version):
+    if not re.fullmatch(r"v\d+\.\d+\.\d+(\.\d+)?", base_version):
         raise SystemExit(f"version_info.gd: expected BASE like v0.3.4, got {base_version!r}")
     if track.group(1) and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]*", track.group(1)):
         raise SystemExit("version_info.gd: TRACK contains invalid characters")

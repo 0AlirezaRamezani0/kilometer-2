@@ -5,7 +5,7 @@
 
 [node name="IkcoTaraVisual" type="Node3D"]
 script = ExtResource("1_visscript")
-headlight_pos_fl = Vector3(0.6453, 0.65, 2.2196)
+headlight_pos_fl = Vector3(0.64527, 0.65, 2.21964)
 body_paint_color = Color(0.95, 0.95, 0.97, 1)
 
 [node name="BodyRig" parent="." instance=ExtResource("2_bodyglb")]

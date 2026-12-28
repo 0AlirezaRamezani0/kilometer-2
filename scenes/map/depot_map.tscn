@@ -2,13 +2,18 @@
 
 [ext_resource type="Script" path="res://scripts/map/depot_map.gd" id="1_map"]
 [ext_resource type="PackedScene" path="res://assets/map/depot_map_v3.glb" id="2_art"]
-[ext_resource type="Texture2D" uid="uid://d3glabgg6an0f" path="res://assets/environment/sky/sky_cloudy_day_panorama.png" id="3_sky"]
 
-[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_1"]
-panorama = ExtResource("3_sky")
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
+sky_top_color = Color(0.267, 0.443, 0.678, 1)
+sky_horizon_color = Color(0.722, 0.749, 0.780, 1)
+sky_energy_multiplier = 1.04
+sun_angle_max = 22.0
+sun_curve = 0.11
+ground_bottom_color = Color(0.243, 0.255, 0.278, 1)
+ground_horizon_color = Color(0.706, 0.722, 0.741, 1)
 
 [sub_resource type="Sky" id="Sky_1"]
-sky_material = SubResource("PanoramaSkyMaterial_1")
+sky_material = SubResource("ProceduralSkyMaterial_1")
 radiance_size = 1
 
 [sub_resource type="Environment" id="Environment_1"]
@@ -25,7 +30,7 @@ fog_light_energy = 0.92
 fog_density = 0.0011
 fog_sky_affect = 0.32
 tonemap_mode = 3
-tonemap_exposure = 0.88
+tonemap_exposure = 0.94
 
 [node name="EngineeredTestTrack" type="Node3D"]
 script = ExtResource("1_map")

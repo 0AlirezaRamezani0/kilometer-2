@@ -6,23 +6,24 @@
 [node name="RenaultMeganShowcase" type="Node3D"]
 
 [node name="RenaultMeganVisual" parent="." instance=ExtResource("1_bodyvis")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
 [node name="WheelMountFL" type="Node3D" parent="."]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.80813, 0.3213, 1.36207)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.80813, 0.32131, 1.36207)
 
 [node name="WheelMesh" parent="WheelMountFL" instance=ExtResource("2_wheelglb")]
 
 [node name="WheelMountFR" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.80764, 0.3213, 1.36207)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.80764, 0.32131, 1.36207)
 
 [node name="WheelMesh" parent="WheelMountFR" instance=ExtResource("2_wheelglb")]
 
 [node name="WheelMountRL" type="Node3D" parent="."]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.80813, 0.3213, -1.41158)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.80813, 0.32131, -1.41158)
 
 [node name="WheelMesh" parent="WheelMountRL" instance=ExtResource("2_wheelglb")]
 
 [node name="WheelMountRR" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.80764, 0.3213, -1.41158)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.80764, 0.32131, -1.41158)
 
 [node name="WheelMesh" parent="WheelMountRR" instance=ExtResource("2_wheelglb")]

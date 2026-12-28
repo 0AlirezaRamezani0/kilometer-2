@@ -112,10 +112,15 @@ func _run() -> void:
 	click_at(garage_button.get_global_rect().get_center())
 	await frames(5)
 	check(menu.is_garage_open(), "garage_opens_by_pointer")
-	var customize_button := menu.find_child("GarageOpenCustomButton", true, false) as Button
+	check(menu.find_child("GarageOpenCustomButton", true, false) == null, "vehicle_selection_has_no_customization_shortcut")
+	check(menu.find_child("GarageTabs", true, false) == null, "coupled_garage_tab_strip_removed")
+	var customize_button := menu.find_child("MainCustomButton", true, false) as Button
+	menu.close_garage()
+	await frames(5)
 	click_at(customize_button.get_global_rect().get_center())
 	await frames(5)
 	check(panel.visible, "customization_opens_by_pointer")
+	check(menu.get_customization_origin() == "menu", "customization_origin_is_main_menu")
 	check(bool(panel.get("_built")) and panel.find_child("CustomizationWorkbench", true, false) != null, "workbench_allocates_on_first_open")
 	var studio_header := menu.find_child("StudioTopNav", true, false) as Control
 	var garage_header := menu.find_child("GarageTopNav", true, false) as Control
@@ -123,7 +128,7 @@ func _run() -> void:
 	var studio_back := menu.find_child("StudioBackButton", true, false) as Button
 	click_at(studio_back.get_global_rect().get_center())
 	await frames(4)
-	check(menu.is_garage_open() and not panel.visible and garage_header.visible, "studio_back_pointer_returns_to_vehicle_selection")
+	check(not menu.is_garage_open() and not panel.visible, "studio_back_returns_to_origin_main_menu")
 	click_at(customize_button.get_global_rect().get_center())
 	await frames(4)
 	check(panel.visible and studio_header.visible, "custom_studio_reopens_after_back")

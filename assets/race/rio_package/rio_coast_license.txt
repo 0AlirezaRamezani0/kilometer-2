@@ -1,0 +1,32 @@
+Rio coast extension — asset licence and attribution
+===================================================
+
+File in this folder:
+  rio_beach_sand.jpg    1024x1024 crop, 354,216 bytes
+                        MD5 e57b2fc5336cb9181767390e1822d4f8
+                        Used by res://scripts/race/rio_coast_extension.gd as
+                        the tiled sand texture of the extended beach.
+
+Source photo:
+  "daniel-straub-n5HOJGtYt4Q-unsplash.jpg" by Daniel Straub, from Unsplash
+  https://unsplash.com/photos/n5HOJGtYt4Q
+  Licence: Unsplash License (free to use, including commercially; attribution
+  not required but given here) — https://unsplash.com/license
+  The project file is a square crop of the original photo supplied by the
+  project owner in the Tex rep folder.
+
+File in this folder:
+  rio_sea_water.jpg      1024x1024 seamless tile, 131,260 bytes
+                        MD5 e8e2a77b44148eb6273bf4a462e4e719
+                        Used by res://scripts/race/rio_coast_extension.gd through
+                        res://assets/shaders/rio_sea.gdshader as the tiled water
+                        texture of the extended sea; near the shore it fades into
+                        a turquoise shallow colour.
+
+Source photo:
+  "lionello-delpiccolo-qEswHvOmi1c-unsplash.jpg" by Lionello Del Piccolo, from
+  Unsplash — https://unsplash.com/photos/qEswHvOmi1c
+  Licence: Unsplash License (free to use, including commercially; attribution
+  not required but given here) — https://unsplash.com/license
+  The project file is a 1024x1024 mirrored tile built from the water area of
+  the original photo supplied by the project owner in the Tex rep folder.

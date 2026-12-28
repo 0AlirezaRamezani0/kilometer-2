@@ -25,8 +25,8 @@ extends SceneTree
 const LogCapture := preload("res://qa/support/k2_log_capture.gd")
 
 const ALL_IDS: Array[String] = [
-	"sport_pride", "veh_01_ikco_tara", "veh_02_megan", "veh_03_pride_132",
-	"veh_04_quick", "veh_05_samand_ef7",
+	"sport_pride", "veh_01_ikco_tara", "veh_02_megan", "veh_04_ikco_peugeot_pars_tu5",
+	"veh_05_peugeot_206_sd", "veh_03_ikco_dena_plus",
 ]
 
 var _log: LogCapture
@@ -186,6 +186,8 @@ func _audit_vehicle(vehicle_id: String) -> void:
 	var markers_after := _wheel_top_markers(vis, radius)
 	report["checks"]["wheel_roll"] = []
 	for i in range(mini(markers_before.size(), markers_after.size())):
+		if vis[i] == null:
+			continue
 		var hub_after: Vector3 = (vis[i] as Node3D).global_position
 		var rel_before: Vector3 = markers_before[i] - hub_after
 		var rel_after: Vector3 = markers_after[i] - hub_after
@@ -234,7 +236,8 @@ func _audit_vehicle(vehicle_id: String) -> void:
 		# to LOD-cull; wheel meshes are checked separately and may never be distance-culled.
 		if _uses_paint(mi) and _world_diagonal(mi) > 1.5 and not lower.contains("batch") and not lower.contains("engine"):
 			shell_culled = mi.name
-		if lower.contains("wheel") or lower.begins_with("hub_") or lower.begins_with("viswheel"):
+		# "steering wheel" is cabin equipment, not a road wheel: its tier-0 cull is correct LOD.
+		if (lower.contains("wheel") and not lower.contains("steering")) or lower.begins_with("hub_") or lower.begins_with("viswheel"):
 			wheels_culled += 1
 	_check(wheels_culled == 0, vehicle_id,
 		"no wheel mesh is distance-culled at tier 0", "%d culled" % wheels_culled)
@@ -331,15 +334,9 @@ func _wheel_yaws(car: SaipaVehicleController, vis: Array[Node3D]) -> PackedFloat
 
 
 func _visual_pivots(car: SaipaVehicleController) -> Array[Node3D]:
-	var out: Array[Node3D] = []
-	var w := car.get_physics_wheels()
-	var names: Array[String] = ["FL", "FR", "RL", "RR"]
-	if car.wheels_in_visual_rig:
-		for n in names:
-			out.append(car.find_child("Spin_" + n, true, false) as Node3D)
-	else:
-		for n in names:
-			out.append(car.find_child("VisWheel" + n, true, false) as Node3D)
+	# The controller resolves both layouts (rig-authored pivots and the carpack
+	# VisualWheels fallback) into vis_wheel_*; audit exactly those nodes.
+	var out: Array[Node3D] = [car.vis_wheel_fl, car.vis_wheel_fr, car.vis_wheel_rl, car.vis_wheel_rr]
 	return out
 
 

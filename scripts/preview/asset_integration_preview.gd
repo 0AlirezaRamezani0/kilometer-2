@@ -9,9 +9,9 @@ extends Node3D
 const STUDIO_SLOTS: Array[Dictionary] = [
 	{"catalog_idx": 1, "pos": Vector3(-5.2, 0.0, 2.4), "yaw_deg": -26.0, "tag": "[VEH_01] IKCO Tara — ایران‌خودرو تارا\n4.93×2.05×1.59m | R=0.336m | 96.3k tris"},
 	{"catalog_idx": 2, "pos": Vector3(0.0, 0.0, 2.8), "yaw_deg": -18.0, "tag": "[VEH_02] Renault Megan — رنو مگان\n4.66×2.05×1.71m | R=0.321m | 152.3k tris"},
-	{"catalog_idx": 3, "pos": Vector3(5.2, 0.0, 2.4), "yaw_deg": 24.0, "tag": "[VEH_03] IKCO Dena Plus — دنا پلاس\n4.56×1.99×1.43m | R=0.321m | 119.7k tris"},
-	{"catalog_idx": 4, "pos": Vector3(-5.0, 0.0, -3.2), "yaw_deg": -28.0, "tag": "[VEH_04] IKCO Peugeot Pars TU5 — پژو پارس TU5\n4.46×2.01×1.42m | R=0.303m | 177.9k tris"},
-	{"catalog_idx": 5, "pos": Vector3(0.0, 0.0, -3.0), "yaw_deg": -18.0, "tag": "[VEH_05] Peugeot 206 SD — پژو ۲۰۶ صندوقدار\n4.18×1.97×1.41m | R=0.303m | 237.6k tris"},
+	{"catalog_idx": 3, "pos": Vector3(5.2, 0.0, 2.4), "yaw_deg": 24.0, "tag": "[VEH_03] IKCO Peugeot Pars TU5 — ایران‌خودرو پژو پارس TU5\n4.46×2.01×1.51m | R=0.303m | 159.7k tris"},
+	{"catalog_idx": 4, "pos": Vector3(-5.0, 0.0, -3.2), "yaw_deg": -28.0, "tag": "[VEH_04] Peugeot 206 SD — پژو ۲۰۶ صندوقدار\n4.18×1.97×1.48m | R=0.303m | 196.2k tris"},
+	{"catalog_idx": 5, "pos": Vector3(0.0, 0.0, -3.0), "yaw_deg": -18.0, "tag": "[VEH_05] IKCO Dena Plus Turbo — ایران‌خودرو دنا پلاس\n4.56×1.99×1.52m | R=0.321m | 97.6k tris"},
 	{"catalog_idx": 0, "pos": Vector3(5.0, 0.0, -3.2), "yaw_deg": 24.0, "tag": "[BASE] Sport Pride — پراید اسپرت (مرجع)\n4.44×1.95×1.45m | R=0.303m | Baseline"},
 ]
 
@@ -130,7 +130,7 @@ func set_camera_preset(preset_idx: int) -> void:
 		if header_label != null:
 			header_label.text = "SAIPA BETA 3 — INTEGRATED 6-VEHICLE STUDIO PREVIEW (GODOT 4.7.2)"
 		if sub_label != null:
-			sub_label.text = "5 Integrated Vehicles (Tara, Megan, Dena Plus, Pars TU5, Peugeot 206 SD) + Baseline Sport Pride | Keys [0-6] Camera Presets"
+			sub_label.text = "5 Integrated Vehicles (Tara, Megan, Peugeot Pars TU5, Peugeot 206 SD, Dena Plus) + Baseline Sport Pride | Keys [0-6] Camera Presets"
 	else:
 		var slot := STUDIO_SLOTS[active_preset - 1]
 		var cat_idx := int(slot["catalog_idx"])

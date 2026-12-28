@@ -27,6 +27,10 @@ extends Node3D
 ## - Speed framing (eased): distance 5.2 -> 7.4 m, height +0.4 m,
 ##   FOV base -> base+13.
 ## - Shake: trauma-based, scaled by shake_amount (SettingsManager).
+## - Tunnel-aware framing (Phase 7 §9): route projection + roof ray
+##   detect approach / interior / exit on the three Gauntlet tunnel
+##   spans (GauntletTrackData.TUNNEL_SPANS); one smoothed blend eases
+##   follow distance, ceiling-clamped height and steer look-ahead.
 ## - camera_reset action (C key / R3) snaps the rig to the vehicle.
 
 @export var target_vehicle_path: NodePath
@@ -39,6 +43,24 @@ extends Node3D
 @export_range(4.0, 40.0, 0.5) var smooth_pos_rate: float = 18.0
 @export_group("Shake")
 @export_range(0.0, 1.0, 0.05) var shake_amount: float = 0.35
+
+## --- Tunnel-aware framing (Phase 7 §9) ---------------------------------
+## Authoritative spans live in GauntletTrackData.TUNNEL_SPANS (derived
+## from the Phase 6 GLB clearance probes). Detection combines the route
+## projection with a physical upward roof ray (§9.1: "combine route
+## position with actual obstruction/clearance checks"); anti-flap comes
+## from a portal dead-band plus asymmetric exponential blend smoothing
+## (§9.5, frame-rate independent). All modifiers ease through one blend
+## factor: NORMAL 0 -> approach ramp -> interior 1 -> exit decay -> 0.
+const TUNNEL_APPROACH_M: float = 18.0   # prep zone before the portal face
+const TUNNEL_EXIT_M: float = 14.0       # restore zone after the far face
+const TUNNEL_HYST_M: float = 1.5        # portal dead-band (anti-flap)
+const TUNNEL_ROOF_CLEAR_M: float = 0.30 # sphere probe 0.24 + near buffer
+const TUNNEL_DIST_SCALE: float = 0.78   # follow-distance pull-in inside
+const TUNNEL_LOOK_SCALE: float = 0.35   # steer look-ahead kept inside
+const TUNNEL_YAW_SCALE: float = 0.40   # yaw rate inside (no sudden swings)
+
+enum TunnelState { NORMAL, APPROACH, INSIDE, EXIT }
 
 var target_vehicle: SaipaVehicleController = null
 var diagnostics_enabled: bool = false
@@ -62,6 +84,17 @@ var _shake_off: Vector3 = Vector3.ZERO
 var _interp_fraction: float = 0.0
 var _last_render_target: Vector3 = Vector3.ZERO
 var _has_render_target: bool = false
+var _tunnel_state: int = TunnelState.NORMAL
+var _tunnel_span: int = -1
+var _tunnel_blend: float = 0.0
+var _tunnel_transitions: int = 0
+var _route_s: float = 0.0
+var _route_lateral: float = 0.0
+var _route_valid: bool = false
+var _roof_overhead: bool = false
+var _last_render_clear: float = INF
+var _cand_shape: SphereShape3D = null
+var _cand_query: PhysicsShapeQueryParameters3D = null
 
 @onready var spring_arm: SpringArm3D = $SpringArm3D
 @onready var camera: Camera3D = $SpringArm3D/Camera3D
@@ -93,6 +126,10 @@ func _configure_spring_arm() -> void:
 	# display refresh rate.
 	spring_arm.set_physics_process_internal(false)
 	spring_arm.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	# Mask 7 = L1 (ribbon/props) + L2 (bridge art) + L4 (camera-only wings):
+	# the chase camera collides everything, including the portal-wing art
+	# the cars deliberately pass under.
+	spring_arm.collision_mask = 7
 	if camera != null:
 		camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
@@ -189,6 +226,7 @@ func _physics_process(_delta: float) -> void:
 		snap_immediately()
 		return
 	_update_wall_clearance()
+	_update_tunnel_state()
 	# B8 regression fix (phase9 follow_camera_converges_at_speed,
 	# lag 2.104 m): the rig transform was only ever written in
 	# _process(), which runs once per render iteration, while physics
@@ -205,24 +243,147 @@ func _physics_process(_delta: float) -> void:
 	_apply_transforms(target_vehicle.global_position + Vector3(0.0, look_target_height_m, 0.0))
 
 
+## Phase 7 §9.1 tunnel detection: route projection with portal
+## hysteresis, fused with a physical upward roof ray so framing can
+## never restore while a ceiling is still overhead even if the progress
+## reading drifts near a portal boundary. One projection + one ray per
+## physics tick (efficient; no scene-wide geometry scans).
+func _update_tunnel_state() -> void:
+	if target_vehicle == null or not is_inside_tree():
+		_set_tunnel_state(TunnelState.NORMAL, -1)
+		return
+	# Tunnel framing is a Gauntlet-race concept: garage, depot,
+	# showroom and staged test scenes must never engage it. Walk the
+	# ancestor chain (current_scene is null inside SceneTree test
+	# scripts, and the rig is a direct child of the race scene).
+	var in_gauntlet := false
+	var p := get_parent()
+	while p != null:
+		if str(p.scene_file_path).ends_with("gauntlet_race.tscn"):
+			in_gauntlet = true
+			break
+		p = p.get_parent()
+	if not in_gauntlet:
+		_set_tunnel_state(TunnelState.NORMAL, -1)
+		return
+	var car_pos := target_vehicle.global_position
+	var nd: Dictionary = GauntletTrackData.nearest_on_track(
+		car_pos, _route_progress_hint())
+	var s_f := GauntletTrackData.wrap_progress(float(nd["progress"]))
+	_route_s = s_f
+	_route_lateral = float(nd["lateral"])
+	# On-road gate: the car must sit on the actual Gauntlet road (this
+	# also keeps camera rigs staged on synthetic slabs high above the
+	# circuit out of tunnel framing).
+	var road_y := GauntletTrackData.FLAT_Y + GauntletTrackData.deck_lift_at(s_f)
+	if float(nd["distance"]) > 14.0 or absf(car_pos.y - road_y) > 3.0:
+		_route_valid = false
+		_set_tunnel_state(TunnelState.NORMAL, -1)
+		return
+	_route_valid = true
+	# Physical roof ray: any ceiling overhead forces tunnel framing
+	# regardless of the progress reading (§9.1 combined detection).
+	_roof_overhead = false
+	var world := get_world_3d()
+	if world != null:
+		var space_state := world.direct_space_state
+		if space_state != null:
+			var from := car_pos + Vector3(0.0, 1.2, 0.0)
+			var to := Vector3(car_pos.x, GauntletTrackData.TUNNEL_ROOF_Y + 0.5, car_pos.z)
+			if to.y > from.y:
+				var ray := PhysicsRayQueryParameters3D.create(from, to,
+					spring_arm.collision_mask, _excluded_rids)
+				_roof_overhead = not space_state.intersect_ray(ray).is_empty()
+	# Route-based span states with a portal dead-band (anti-flap).
+	var raw_state := TunnelState.NORMAL
+	var raw_span := -1
+	var spans: Array = GauntletTrackData.TUNNEL_SPANS
+	for i in range(spans.size()):
+		var a := float((spans[i] as Array)[0])
+		var b := float((spans[i] as Array)[1])
+		if _tunnel_state == TunnelState.INSIDE and _tunnel_span == i \
+				and s_f > a - TUNNEL_HYST_M and s_f < b + TUNNEL_HYST_M:
+			raw_state = TunnelState.INSIDE
+			raw_span = i
+			break
+		if s_f >= a + 0.5 and s_f <= b - 0.5:
+			raw_state = TunnelState.INSIDE
+			raw_span = i
+			break
+		if s_f >= a - TUNNEL_APPROACH_M and s_f < a + 0.5:
+			raw_state = TunnelState.APPROACH
+			raw_span = i
+			break
+		if s_f > b - 0.5 and s_f <= b + TUNNEL_EXIT_M:
+			raw_state = TunnelState.EXIT
+			raw_span = i
+			break
+	if _roof_overhead and raw_state == TunnelState.NORMAL:
+		raw_state = TunnelState.INSIDE  # span -1: roof-forced framing
+	_set_tunnel_state(raw_state, raw_span)
+
+
+func _route_progress_hint() -> float:
+	return _route_s if _route_valid else NAN
+
+
+func _set_tunnel_state(state: int, span: int) -> void:
+	if state != _tunnel_state:
+		_tunnel_transitions += 1
+	_tunnel_state = state
+	_tunnel_span = span
+
+
+## Frame-rate independent blend target for the current state (§9.5):
+## approach ramps in over TUNNEL_APPROACH_M, interior holds 1.0, exit
+## decays over TUNNEL_EXIT_M so normal framing restores gradually —
+## never a snap back to full speed distance.
+func _tunnel_blend_target() -> float:
+	if not _route_valid:
+		return 0.0
+	match _tunnel_state:
+		TunnelState.INSIDE:
+			return 1.0
+		TunnelState.APPROACH:
+			if _tunnel_span < 0:
+				return 1.0
+			var spans: Array = GauntletTrackData.TUNNEL_SPANS
+			var a := float((spans[_tunnel_span] as Array)[0])
+			return clampf(1.0 - (a - _route_s) / TUNNEL_APPROACH_M, 0.0, 1.0)
+		TunnelState.EXIT:
+			if _tunnel_span < 0:
+				return 0.0
+			var spans2: Array = GauntletTrackData.TUNNEL_SPANS
+			var b := float((spans2[_tunnel_span] as Array)[1])
+			return clampf(1.0 - (_route_s - b) / TUNNEL_EXIT_M, 0.0, 1.0)
+		_:
+			return 0.0
+
+
 ## Runs a single sphere sweep in physics space matching SpringArm3D's shape
 ## and margin, so wall collision never fights display-rate distance easing.
 func _update_wall_clearance() -> void:
-	var world := get_world_3d()
-	if world == null:
-		_wall_clearance_len = INF
-		return
-	var space_state := world.direct_space_state
-	if space_state == null:
-		_wall_clearance_len = INF
+	if target_vehicle == null:
 		return
 	var arm_vec := _compute_arm_vector(_smoothed_yaw_rad, _eff_distance, _eff_height)
-	var arm_len := maxf(arm_vec.length(), 0.5)
-	var origin := target_vehicle.global_position + Vector3(0.0, look_target_height_m, 0.0)
-
 	if _excluded_rids.is_empty():
 		_sync_excluded_vehicle()
+	_wall_clearance_len = _cast_clearance(
+		target_vehicle.global_position + Vector3(0.0, look_target_height_m, 0.0), arm_vec)
 
+
+## One sphere sweep along the arm from `origin` (§9.4 candidate check).
+## Returns the largest arm length whose swept sphere (shape + margin)
+## stays clear of L1/L2/L4 collision, or INF when unobstructed.
+func _cast_clearance(origin: Vector3, arm_vec: Vector3) -> float:
+	var world := get_world_3d()
+	if world == null:
+		return INF
+	var space_state := world.direct_space_state
+	if space_state == null:
+		return INF
+	var arm_len := maxf(arm_vec.length(), 0.5)
+	var allowed := INF
 	if spring_arm.shape != null:
 		var query := PhysicsShapeQueryParameters3D.new()
 		query.shape = spring_arm.shape
@@ -232,17 +393,52 @@ func _update_wall_clearance() -> void:
 		query.exclude = _excluded_rids
 		var hit := space_state.cast_motion(query)
 		if hit.size() >= 1 and hit[0] < 1.0:
-			_wall_clearance_len = maxf(arm_len * hit[0] - spring_arm.margin, 0.5)
-		else:
-			_wall_clearance_len = INF
+			allowed = maxf(arm_len * hit[0] - spring_arm.margin, 0.5)
 	else:
-		var ray := PhysicsRayQueryParameters3D.create(origin, origin + arm_vec, spring_arm.collision_mask, _excluded_rids)
+		var ray := PhysicsRayQueryParameters3D.create(origin, origin + arm_vec,
+			spring_arm.collision_mask, _excluded_rids)
 		var res := space_state.intersect_ray(ray)
 		if not res.is_empty():
-			var hit_pos: Vector3 = res["position"]
-			_wall_clearance_len = maxf(origin.distance_to(hit_pos) - spring_arm.margin, 0.5)
-		else:
-			_wall_clearance_len = INF
+			allowed = maxf(origin.distance_to(res["position"]) - spring_arm.margin, 0.5)
+	# §9.4 candidate-position check: cast_motion can graze past a thin
+	# art sheet it only touches at the very end of the motion (observed
+	# on the portal-wing fins: cast reported safe=1.0 while an overlap
+	# query at the same endpoint hit WingCameraCollision). Verify the
+	# candidate camera sphere itself and step the arm in until the
+	# endpoint is provably clear. The probe sphere already includes the
+	# margin, so a clear endpoint keeps near-plane + render drift safe.
+	var end_len := arm_len if is_inf(allowed) else allowed
+	var probe_r := 0.6
+	if spring_arm.shape is SphereShape3D:
+		probe_r = (spring_arm.shape as SphereShape3D).radius + spring_arm.margin
+	for i in range(7):
+		var cand := origin + arm_vec * (end_len / arm_len)
+		if _sphere_free(cand, probe_r):
+			return allowed if i == 0 else end_len
+		end_len = maxf(end_len * 0.85, 0.5)
+		if end_len <= 0.51:
+			break
+	return 0.5
+
+
+## One overlap query at a candidate camera position (reused query
+## objects; no per-frame allocation).
+func _sphere_free(pos: Vector3, r: float) -> bool:
+	var world := get_world_3d()
+	if world == null:
+		return true
+	var space_state := world.direct_space_state
+	if space_state == null:
+		return true
+	if _cand_shape == null:
+		_cand_shape = SphereShape3D.new()
+		_cand_query = PhysicsShapeQueryParameters3D.new()
+		_cand_query.shape = _cand_shape
+		_cand_query.collision_mask = 7
+	_cand_shape.radius = r
+	_cand_query.transform = Transform3D(Basis.IDENTITY, pos)
+	_cand_query.exclude = _excluded_rids
+	return space_state.intersect_shape(_cand_query, 1).is_empty()
 
 
 func _process(delta: float) -> void:
@@ -271,6 +467,24 @@ func _process(delta: float) -> void:
 	var dist_target := lerpf(follow_distance_m, follow_distance_m * (7.4 / 5.2), speed_ratio)
 	var height_target := lerpf(follow_height_m, follow_height_m + 0.4, speed_ratio)
 	var fov_target := base_fov_deg + 13.0 * speed_ratio
+	# --- Tunnel-aware framing (Phase 7 §9.2-9.5): one blend eases
+	# every modifier so approach / interior / exit never snap. Distance
+	# pulls in 22% (keeps the camera off both portal faces inside the
+	# 25 m bores); height is clamped so the camera stays
+	# TUNNEL_ROOF_CLEAR_M under the measured soffit — the b1 deck
+	# (+0.86) is exactly where an unclamped speed height would hit the
+	# roof; steer look-ahead is restrained so the view does not swing
+	# into the side walls. FOV stays purely speed-driven (no sudden FOV
+	# jumps; the gentle-speed-FOV contract is preserved). Asymmetric
+	# rates: prepare fast (4/s), restore slow (1.6/s) — §9.5.
+	var bt := _tunnel_blend_target()
+	var t_rate := 4.0 if bt > _tunnel_blend else 1.6
+	_tunnel_blend = clampf(lerpf(_tunnel_blend, bt, 1.0 - exp(-t_rate * d)), 0.0, 1.0)
+	var tb := _tunnel_blend
+	if tb > 0.001:
+		dist_target = lerpf(dist_target, dist_target * TUNNEL_DIST_SCALE, tb)
+		var h_max := GauntletTrackData.TUNNEL_ROOF_Y - TUNNEL_ROOF_CLEAR_M - render_xform.origin.y
+		height_target = lerpf(height_target, clampf(h_max, 0.6, height_target), tb)
 	var ease_a := 1.0 - exp(-3.0 * d)
 	_eff_distance = lerpf(_eff_distance, dist_target, ease_a)
 	_eff_height = lerpf(_eff_height, height_target, ease_a)
@@ -294,14 +508,25 @@ func _process(delta: float) -> void:
 	var max_steer_rad := maxf(deg_to_rad(target_vehicle.max_steer_angle_low_speed_deg), 0.01)
 	var steer_norm := clampf(target_vehicle.smoothed_steer_rad / max_steer_rad, -1.0, 1.0)
 	var corner_scale := clampf(target_vehicle.forward_speed_mps * 3.6 / 60.0, 0.0, 1.0)
-	var corner_yaw := render_yaw + steer_norm * deg_to_rad(8.0) * corner_scale
-	var rot_alpha := 1.0 - exp(-smooth_yaw_rate * d)
+	var corner_yaw := render_yaw + steer_norm * deg_to_rad(8.0) * corner_scale * lerpf(1.0, TUNNEL_LOOK_SCALE, _tunnel_blend)
+	# Tunnel blend softens the yaw response inside bores (§9.3: avoid
+	# sudden rotations; a full-rate catch-up swing at 5.4 m arm would
+	# move the camera >2 m in one tick after a mid-tunnel bump).
+	var yaw_rate_eff := smooth_yaw_rate * lerpf(1.0, TUNNEL_YAW_SCALE, _tunnel_blend)
+	var rot_alpha := 1.0 - exp(-yaw_rate_eff * d)
 	_smoothed_yaw_rad = lerp_angle(_smoothed_yaw_rad, corner_yaw, rot_alpha)
 
 	# --- Wall-safe arm length (instant pull-in, smooth release) -------
 	var arm_vec := _compute_arm_vector(_smoothed_yaw_rad, _eff_distance, _eff_height)
 	_desired_arm_len = maxf(arm_vec.length(), 0.5)
-	var allowed_len := minf(_desired_arm_len, _wall_clearance_len)
+	# §9.4 candidate-position check at DISPLAY rate: the physics sweep
+	# above ran from the physics pose, but this frame's pivot is the
+	# interpolated render pose (up to one tick ahead of the car). Re-cast
+	# from the render pivot so the written camera position itself is
+	# verified, not just the physics-time arm.
+	var render_clear := _cast_clearance(_smoothed_pivot_pos, arm_vec)
+	_last_render_clear = render_clear
+	var allowed_len := minf(minf(_desired_arm_len, _wall_clearance_len), render_clear)
 	if allowed_len < _current_arm_len:
 		_current_arm_len = allowed_len
 	else:
@@ -364,4 +589,13 @@ func get_camera_diagnostics() -> Dictionary:
 		"height_eff": _eff_height,
 		"trauma": _trauma,
 		"shake_amount": shake_amount,
+		"tunnel_state": ["NORMAL", "APPROACH", "INSIDE", "EXIT"][_tunnel_state],
+		"tunnel_span": _tunnel_span,
+		"tunnel_blend": _tunnel_blend,
+		"tunnel_transitions": _tunnel_transitions,
+		"route_s": _route_s,
+		"route_lateral": _route_lateral,
+		"roof_overhead": _roof_overhead,
+		"wall_clearance": _wall_clearance_len,
+		"render_clearance": _last_render_clear,
 	}

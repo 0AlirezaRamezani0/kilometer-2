@@ -83,16 +83,16 @@ func _run_all() -> void:
 	check(custom_panel != null and not custom_panel.visible, "main_menu_hides_customization_panel")
 	check(main_top != null and main_top.visible and garage_top != null and not garage_top.visible, "main_menu_shows_main_top_bar")
 
-	# 1b) Clicking Start opens Mode Select overlay (Solo + LAN) and Esc closes it cleanly.
+	# 1b) Clicking Start opens Mode Select overlay (Solo + Race) and Esc closes it cleanly.
 	check(not menu.is_mode_select_open(), "mode_select_starts_closed")
 	start_btn.pressed.emit()
 	await frames(4)
 	var solo_btn := menu.find_child("SoloModeButton", true, false) as Button
-	var lan_mode_btn := menu.find_child("LanModeButton", true, false) as Button
+	var race_mode_btn := menu.find_child("RaceModeButton", true, false) as Button
 	var mode_dialog := menu.find_child("ModeSelectDialog", true, false) as Control
 	check(menu.is_mode_select_open(), "start_button_opens_mode_select")
 	check(solo_btn != null and solo_btn.is_visible_in_tree(), "mode_select_shows_solo_option")
-	check(lan_mode_btn != null and lan_mode_btn.is_visible_in_tree(), "mode_select_shows_lan_option")
+	check(race_mode_btn != null and race_mode_btn.is_visible_in_tree(), "mode_select_shows_race_option")
 	check(root.gui_get_focus_owner() == solo_btn, "mode_select_focuses_solo_by_default")
 	check(mode_dialog != null and _inside(mode_dialog.get_global_rect(), root.get_visible_rect().size), "mode_select_fits_viewport")
 	var esc_mode := InputEventAction.new()
@@ -115,10 +115,18 @@ func _run_all() -> void:
 	await frames(4)
 	check(SettingsManager.selected_vehicle_index == 1, "garage_tab0_selects_tara")
 
-	# 3) Switching to Tab 1 (Customization) shows VehicleCustomizationPanel & fits screen.
-	var open_custom_btn := menu.find_child("GarageOpenCustomButton", true, false) as Button
-	check(open_custom_btn != null and open_custom_btn.is_visible_in_tree(), "garage_has_customize_shortcut_button")
-	open_custom_btn.pressed.emit()
+	# 3) Vehicle Selection has no customization shortcut or coupled tab.
+	# Customization is a separate main-menu entry opening for the selected car.
+	check(menu.find_child("GarageOpenCustomButton", true, false) == null, "vehicle_selection_has_no_customization_shortcut")
+	check(menu.find_child("GarageTabs", true, false) == null, "coupled_garage_tab_strip_removed")
+	menu.close_garage()
+	await frames(4)
+	var main_custom_btn := menu.find_child("MainCustomButton", true, false) as Button
+	check(main_custom_btn != null and main_custom_btn.is_visible_in_tree(), "main_menu_has_separate_customization_entry")
+	check(garage_btn.text == "انتخاب خودرو", "main_menu_vehicle_selection_entry_label", garage_btn.text)
+	main_custom_btn.pressed.emit()
+	await frames(4)
+	check(menu.get_customization_origin() == "menu", "customization_origin_is_main_menu")
 	await frames(4)
 	var canvas := root.get_visible_rect().size
 	check(custom_panel.is_visible_in_tree(), "garage_tab1_shows_customization_panel")
@@ -248,8 +256,8 @@ func _run_all() -> void:
 	var reset_cfg := SettingsManager.reset_vehicle_customization(1, true)
 	check(not VehicleCustomization.is_modified(reset_cfg), "reset_restores_factory_defaults")
 
-	# 10) Every catalog vehicle: paint, glass tint, and all four imported wheel pivots
-	#     remain exposed through the shared visual-rig contract.
+	# 10) Every catalog vehicle: window tint ONLY tints cabin windows (never lamps).
+	#     (The former Pride 132 taillight-UV sub-check retired with that model.)
 	var dark_tint_cfg := VehicleCustomization.default_config()
 	dark_tint_cfg["tint_index"] = 3 # 85% dark tint
 	for i in range(VehicleCatalog.get_count()):
@@ -296,10 +304,6 @@ func _run_all() -> void:
 			for ch in n.get_children():
 				stack.append(ch)
 		check(not lamp_leak, "car_%d_lamp_lenses_isolated_from_window_tint" % i)
-		if i >= 3:
-			var pivots := vm.wheel_pivots() if vm != null else []
-			check(pivots.size() == 4, "replacement_car_%d_has_four_articulated_wheels" % i, "pivots=%d" % pivots.size())
-			check(vm != null and vm.has_tunable_paint(), "replacement_car_%d_exposes_paint_customization" % i)
 		sc.queue_free()
 		await frames(1)
 

@@ -258,16 +258,17 @@ func _run_suite() -> void:
 	ramp.queue_free()
 	plateau.queue_free()
 
-	# Chamfered speed hump at Z=22.0m (gentle 14-deg up/down ramps, 0.16m crown height)
-	var bump_up := _make_static_box(arena, Vector3(10.0, 0.20, 1.40), Vector3(-90.0, -0.01, 21.15), Vector3(-14.0, 0.0, 0.0), 1.0)
-	var bump_top := _make_static_box(arena, Vector3(10.0, 0.32, 0.70), Vector3(-90.0, 0.0, 22.0), Vector3.ZERO, 1.0)
-	var bump_dn := _make_static_box(arena, Vector3(10.0, 0.20, 1.40), Vector3(-90.0, -0.01, 22.85), Vector3(14.0, 0.0, 0.0), 1.0)
-	var bump_spawn := Transform3D(Basis.IDENTITY, Vector3(-90.0, 0.03, 0.0))
+	# Chamfered speed hump at Z=40.0m (gentle 14-deg up/down ramps, 0.29m crown height)
+	# Fixture restored to full size with the vehicles (relative challenge preserved).
+	var bump_up := _make_static_box(arena, Vector3(18.18182, 0.2, 1.4), Vector3(-163.63636, -0.01, 39.14545), Vector3(-14.0, 0.0, 0.0), 1.0)
+	var bump_top := _make_static_box(arena, Vector3(18.18182, 0.32, 0.7), Vector3(-163.63636, 0.0, 40.0), Vector3.ZERO, 1.0)
+	var bump_dn := _make_static_box(arena, Vector3(18.18182, 0.2, 1.4), Vector3(-163.63636, -0.01, 40.85455), Vector3(14.0, 0.0, 0.0), 1.0)
+	var bump_spawn := Transform3D(Basis.IDENTITY, Vector3(-163.63636, 0.05455, 0.0))
 	car.reset_vehicle(bump_spawn)
 	await _step_ticks(25)
 	car.set_control_inputs(0.85, 0.0, 0.0, false)
 	var peak_bump_y := 0.0
-	for _b in range(240):
+	for _b in range(480):
 		await physics_frame
 		peak_bump_y = maxf(peak_bump_y, car.global_position.y)
 	var post_bump_up := car.global_transform.basis.y.normalized().dot(Vector3.UP)
@@ -278,7 +279,7 @@ func _run_suite() -> void:
 		"post_bump_up_dot": snappedf(post_bump_up, 0.001),
 		"post_bump_contacts": car.get_grounded_wheel_count(),
 	}
-	check(post_bump_z > 30.0 and peak_bump_y > 0.08 and post_bump_up > 0.96, "traverses_speed_bump_cleanly_without_flip", "(z=%.2f m, peak_y=%.3f m, up_dot=%.3f)" % [post_bump_z, peak_bump_y, post_bump_up])
+	check(post_bump_z > 45.0 and peak_bump_y > 0.08 and post_bump_up > 0.96, "traverses_speed_bump_cleanly_without_flip", "(z=%.2f m, peak_y=%.3f m, up_dot=%.3f)" % [post_bump_z, peak_bump_y, post_bump_up])
 	bump_up.queue_free()
 	bump_top.queue_free()
 	bump_dn.queue_free()

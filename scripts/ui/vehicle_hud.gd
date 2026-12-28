@@ -208,7 +208,7 @@ func _build_ui() -> void:
 	_build_gamepad_hint()
 	_build_feedback()
 	_build_cam_diag_label(_root)
-	_build_tray()
+	# Tools tray removed at owner request; _build_tray() is no longer called.
 	_build_sheet()
 	_build_pause_overlay()
 	_build_confirm()
@@ -348,18 +348,14 @@ func _build_top_bar() -> void:
 	actions.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.add_child(actions)
-	tools_button = UiTheme.make_button("ابزار", "UtilityTrayButton", false, Vector2(UiTheme.TOUCH_MIN, UiTheme.TOUCH_MIN), "icon", "tools")
-	tools_button.set_meta("full_text", "ابزار")
-	tools_button.accessibility_name = "ابزار رانندگی"
-	tools_button.pressed.connect(_toggle_tray)
-	actions.add_child(tools_button)
+	# The tools tray button is removed at owner request (it sat next to pause and
+	# opened a sheet of secondary actions); pause stays the only top-right action.
 	pause_button = UiTheme.make_button("توقف", "PauseButton", false, Vector2(UiTheme.TOUCH_MIN, UiTheme.TOUCH_MIN), "icon", "pause")
 	pause_button.set_meta("full_text", "توقف")
 	pause_button.accessibility_name = "توقف بازی"
 	pause_button.pressed.connect(func() -> void: set_game_paused(true))
 	actions.add_child(pause_button)
 	# Not part of keyboard/gamepad driving focus (pause has its own key).
-	tools_button.focus_mode = Control.FOCUS_CLICK
 	pause_button.focus_mode = Control.FOCUS_CLICK
 
 
@@ -1263,6 +1259,13 @@ func _on_headlights_pressed() -> void:
 func _on_reset_pressed() -> void:
 	if vehicle != null:
 		vehicle.reset_vehicle()
+
+
+## Public entry point for the vehicle reset (the utility tray that used to own
+## the reset button was removed at owner request, so callers and tests reset
+## through the HUD's own handler instead of a missing button).
+func reset_vehicle_now() -> void:
+	_on_reset_pressed()
 
 
 func _on_replay_pressed() -> void:

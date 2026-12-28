@@ -2,13 +2,14 @@ class_name MainMenu
 extends Node3D
 
 ## Kilometer 2 — main menu / 3D showroom & Garage submenu ("Proving Ground" UI).
-## The main menu stays clean (CTA, Garage submenu trigger, LAN, active car card);
-## clicking «گاراژ و خودروها» opens the Garage submenu over the live 3D turntable
-## with two tabs: «انتخاب خودرو» (6 vehicles) and «شخصی‌سازی» (appearance + tuning).
+## The main menu stays clean (CTA, two separate entries, active car card):
+## «انتخاب خودرو» opens vehicle selection only, and «شخصی‌سازی» opens the
+## customization studio for the currently selected car. There is no coupled
+## tab strip and no customization shortcut inside vehicle selection.
 ## RTL layout (reading starts at the right):
 ##   - app bar: brand (start) · version · settings · help · quit (end)
 ##   - hero card (start side): counter, name, model, honest spec bars
-##   - bottom dock: «شروع رانندگی» CTA + LAN, car selector, device hints
+##   - bottom dock: «شروع رانندگی» CTA, vehicle-selection and customization entries, device hints
 ## Settings, help and the quit confirmation run on a UiModalStack: focus is
 ## trapped in the top overlay and returns to where it was when it closes
 ## (audit A-01). Anchored containers stay LTR so their anchors are literal;
@@ -17,6 +18,7 @@ extends Node3D
 
 const DRIVING_SCENE_PATH := "res://scenes/main/main_driving_template.tscn"
 const LAN_LOBBY_SCENE_PATH := "res://scenes/multiplayer/lan_lobby.tscn"
+const RACE_SCENE_PATH := "res://scenes/race/rio_race.tscn"
 ## v0.1-b4: desert garage diorama used as the showroom stage. The glTF is
 ## authored 16 x 16 m (interior) with the turntable circle centred at the
 ## origin and the entrance canopy toward +Z, so it needs no rescaling.
@@ -70,6 +72,9 @@ var _dragging_car: bool = false
 var _leaving: bool = false
 var _garage_open: bool = false
 var _garage_tab: int = 0
+## Origin of the customization studio ("menu" or "select"); studio back
+## returns there instead of always going to vehicle selection.
+var _customization_origin: String = "menu"
 
 # UI nodes
 var _ui_root: Control = null
@@ -77,7 +82,6 @@ var _chrome: Control = null
 var _vignette: Control = null
 var _top_bar: MarginContainer = null
 var _garage_top_bar: MarginContainer = null
-var _garage_tabs: SettingsPanel.Segmented = null
 var _garage_back_btn: Button = null
 var _garage_title_lbl: Label = null
 var _brand_sub: Label = null
@@ -110,7 +114,7 @@ var _cta_box: BoxContainer = null
 var _start_btn: Button = null
 var _garage_btn: Button = null
 var _garage_actions_box: HBoxContainer = null
-var _garage_custom_btn: Button = null
+var _main_custom_btn: Button = null
 var _garage_confirm_btn: Button = null
 var _pager: Control = null
 ## The car selector is a `VehicleCarousel`: it owns the pointer itself, so a finger drag scrolls
@@ -141,9 +145,9 @@ const VEHICLE_CARD_SLUG: Dictionary = {
 	"sport_pride": "pride",
 	"veh_01_ikco_tara": "tara",
 	"veh_02_megan": "megan",
-	"veh_03_ikco_dena_plus": "dena_plus",
 	"veh_04_ikco_peugeot_pars_tu5": "pars_tu5",
 	"veh_05_peugeot_206_sd": "206_sd",
+	"veh_03_ikco_dena_plus": "dena_plus",
 }
 
 ## Fallback plate crops, used only when a photo is missing.
@@ -151,9 +155,9 @@ const THUMB_PLATE_SLUG: Dictionary = {
 	"sport_pride": "pride",
 	"veh_01_ikco_tara": "tara",
 	"veh_02_megan": "megan",
-	"veh_03_ikco_dena_plus": "dena_plus",
 	"veh_04_ikco_peugeot_pars_tu5": "pars_tu5",
 	"veh_05_peugeot_206_sd": "206_sd",
+	"veh_03_ikco_dena_plus": "dena_plus",
 }
 var _hint_row: HBoxContainer = null
 var _mode_dialog_style: StyleBoxFlat = null
@@ -174,7 +178,7 @@ var _mode_card: PanelContainer = null
 var _mode_cards_row: BoxContainer = null
 var _mode_car_label: Label = null
 var _mode_solo_card: PanelContainer = null
-var _mode_lan_card: PanelContainer = null
+var _mode_race_card: PanelContainer = null
 var _mode_feature_boxes: Array[Control] = []
 var _mode_title_labels: Array[Label] = []
 var _mode_description_labels: Array[Label] = []
@@ -187,7 +191,7 @@ var _mode_header_caption: Label = null
 var _mode_hint_label: Label = null
 var _mode_cancel_btn: Button = null
 var _solo_mode_btn: Button = null
-var _lan_mode_btn: Button = null
+var _race_mode_btn: Button = null
 var _modals: UiModalStack = null
 
 # Responsive layout state
@@ -1062,10 +1066,10 @@ func apply_layout(vp_size: Vector2) -> void:
 	var actions_w := 0.0
 	if _garage_actions_box != null:
 		_garage_actions_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_SHRINK_BEGIN
-		if _garage_custom_btn != null:
-			_garage_custom_btn.text = "" if (narrow and not portrait) else str(_garage_custom_btn.get_meta("full_text", ""))
-			_garage_custom_btn.custom_minimum_size = Vector2(UiTheme.CONTROL_HEIGHT_LG if (narrow and not portrait) else 160.0, UiTheme.CONTROL_HEIGHT_LG)
-			_garage_custom_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
+		if _main_custom_btn != null:
+			_main_custom_btn.text = "" if (narrow and not portrait) else str(_main_custom_btn.get_meta("full_text", ""))
+			_main_custom_btn.custom_minimum_size = Vector2(UiTheme.CONTROL_HEIGHT_LG if (narrow and not portrait) else 160.0, UiTheme.CONTROL_HEIGHT_LG)
+			_main_custom_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
 		if _garage_confirm_btn != null:
 			_garage_confirm_btn.custom_minimum_size = Vector2(130.0 if not portrait else 0.0, UiTheme.CONTROL_HEIGHT_LG)
 			_garage_confirm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
@@ -1622,7 +1626,7 @@ func _build_garage_top_bar() -> void:
 	_garage_back_btn.pressed.connect(close_garage)
 	row.add_child(_garage_back_btn)
 
-	_garage_title_lbl = UiTheme.label("گاراژ و شخصی‌سازی", "TitleLabel")
+	_garage_title_lbl = UiTheme.label("انتخاب خودرو", "TitleLabel")
 	_garage_title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_garage_title_lbl)
 
@@ -1631,16 +1635,8 @@ func _build_garage_top_bar() -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(spacer)
 
-	_garage_tabs = SettingsPanel.Segmented.new()
-	_garage_tabs.name = "GarageTabs"
-	_garage_tabs.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_garage_tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_garage_tabs.custom_minimum_size = Vector2(310, UiTheme.TOUCH_MIN)
-	_garage_tabs.add_item("انتخاب خودرو")
-	_garage_tabs.add_item("شخصی‌سازی")
-	_garage_tabs.select(0)
-	_garage_tabs.item_selected.connect(set_garage_tab)
-	row.add_child(_garage_tabs)
+	# No coupled tab strip: vehicle selection and customization are separate
+	# main-menu entries, and selection contains no customization shortcut.
 
 
 func _build_customization_panel() -> void:
@@ -1657,10 +1653,10 @@ func _build_customization_panel() -> void:
 	nav.add_theme_constant_override("separation", 12)
 	nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_studio_header.add_child(nav)
-	_studio_back_btn = UiTheme.make_button("انتخاب خودرو", "StudioBackButton", false, Vector2(150, 50), "secondary", "back")
+	_studio_back_btn = UiTheme.make_button("بازگشت به منو", "StudioBackButton", false, Vector2(150, 50), "secondary", "back")
 	_studio_back_btn.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.COLOR_SURFACE_CONTAINER, UiTheme.RADIUS_SM, UiTheme.COLOR_OUTLINE, 1, Vector4(12, 7, 12, 7)))
-	_studio_back_btn.accessibility_name = "بازگشت به انتخاب خودرو"
-	_studio_back_btn.pressed.connect(func() -> void: set_garage_tab(0))
+	_studio_back_btn.accessibility_name = "بازگشت به منوی اصلی"
+	_studio_back_btn.pressed.connect(_on_studio_back_pressed)
 	nav.add_child(_studio_back_btn)
 	var title_col := VBoxContainer.new()
 	# Estedad's tall ascender/descender box needs real air above the subtitle's dots.
@@ -1911,12 +1907,18 @@ func _build_dock() -> void:
 	_start_btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_start_btn.pressed.connect(_on_start_drive)
 	_cta_box.add_child(_start_btn)
-	_garage_btn = UiTheme.make_button("گاراژ و خودروها", "GarageButton", false, Vector2(200, UiTheme.CONTROL_HEIGHT_LG), "secondary", "car")
-	_garage_btn.set_meta("full_text", "گاراژ و خودروها")
-	_garage_btn.tooltip_text = "انتخاب خودرو و شخصی‌سازی ظاهر و فنی"
-	_garage_btn.accessibility_name = "گاراژ و انتخاب خودرو"
+	_garage_btn = UiTheme.make_button("انتخاب خودرو", "GarageButton", false, Vector2(200, UiTheme.CONTROL_HEIGHT_LG), "secondary", "car")
+	_garage_btn.set_meta("full_text", "انتخاب خودرو")
+	_garage_btn.tooltip_text = "انتخاب خودرو از میان ۶ خودروی کاتالوگ"
+	_garage_btn.accessibility_name = "انتخاب خودرو"
 	_garage_btn.pressed.connect(func() -> void: open_garage(0))
 	_cta_box.add_child(_garage_btn)
+	_main_custom_btn = UiTheme.make_button("شخصی‌سازی", "MainCustomButton", false, Vector2(160, UiTheme.CONTROL_HEIGHT_LG), "secondary", "tune")
+	_main_custom_btn.set_meta("full_text", "شخصی‌سازی")
+	_main_custom_btn.tooltip_text = "شخصی‌سازی رنگ، رینگ، ارتفاع و تیونینگ فنی خودروی انتخاب‌شده"
+	_main_custom_btn.accessibility_name = "شخصی‌سازی خودروی انتخاب‌شده"
+	_main_custom_btn.pressed.connect(func() -> void: open_customization("menu"))
+	_cta_box.add_child(_main_custom_btn)
 
 	_garage_actions_box = HBoxContainer.new()
 	_garage_actions_box.name = "GarageActionsBox"
@@ -1928,11 +1930,8 @@ func _build_dock() -> void:
 	_garage_actions_box.size_flags_vertical = Control.SIZE_SHRINK_END
 	_garage_actions_box.visible = false
 	_dock_row.add_child(_garage_actions_box)
-	_garage_custom_btn = UiTheme.make_button("شخصی‌سازی", "GarageOpenCustomButton", false, Vector2(160, UiTheme.CONTROL_HEIGHT_LG), "secondary", "tune")
-	_garage_custom_btn.set_meta("full_text", "شخصی‌سازی")
-	_garage_custom_btn.tooltip_text = "شخصی‌سازی رنگ، رینگ، ارتفاع و تیونینگ فنی این خودرو"
-	_garage_custom_btn.pressed.connect(func() -> void: set_garage_tab(1))
-	_garage_actions_box.add_child(_garage_custom_btn)
+	# Deliberately no customization button/shortcut here: this screen only
+	# picks a car. Customization is reached from the main menu only.
 	_garage_confirm_btn = UiTheme.make_button("انتخاب و بازگشت", "GarageConfirmButton", false, Vector2(150, UiTheme.CONTROL_HEIGHT_LG), "secondary", "check")
 	_garage_confirm_btn.pressed.connect(close_garage)
 	_garage_actions_box.add_child(_garage_confirm_btn)
@@ -2596,26 +2595,26 @@ func _build_mode_select_overlay() -> void:
 	_solo_mode_btn.accessibility_name = "شروع بازی تک‌نفره"
 	_mode_cards_row.add_child(_mode_solo_card)
 
-	var lan_built := _build_mode_card(
-		"LanModeCard",
+	var race_built := _build_mode_card(
+		"RaceModeCard",
 		UiTheme.COLOR_INFO,
-		"lan",
-		"۲ نفره · شبکهٔ محلی",
-		"چندنفره شبکه‌ای (%s)" % UiTheme.isolate_ltr("LAN"),
-		"رانندگی دونفره روی شبکهٔ محلی",
+		"speed",
+		"۶ خودرو · ۳ دور",
+		"مسابقه",
+		"رقابت با پنج رقیب هوش مصنوعی",
 		[
-			["lan", "ساخت اتاق یا پیدا کردن میزبان"],
-			["check", "امکان اتصال دستی با نشانی %s" % UiTheme.isolate_ltr("IP")],
+			["car", "خودروی انتخابی شما"],
+			["tune", "شخصی‌سازی ذخیره‌شدهٔ خودرو"],
 		],
-		"ورود به شبکه",
-		"LanModeButton",
+		"شروع مسابقه",
+		"RaceModeButton",
 		"secondary",
-		start_lan_lobby
+		start_race_mode
 	)
-	_mode_lan_card = lan_built["card"] as PanelContainer
-	_lan_mode_btn = lan_built["button"] as Button
-	_lan_mode_btn.accessibility_name = "ورود به منوی چندنفره شبکه‌ای لن"
-	_mode_cards_row.add_child(_mode_lan_card)
+	_mode_race_card = race_built["card"] as PanelContainer
+	_race_mode_btn = race_built["button"] as Button
+	_race_mode_btn.accessibility_name = "شروع مسابقه با پنج رقیب هوش مصنوعی"
+	_mode_cards_row.add_child(_mode_race_card)
 
 	# Footer bar: clean Back button + subtle hint
 	var foot := HBoxContainer.new()
@@ -2969,6 +2968,28 @@ func open_garage(tab: int = 0) -> void:
 	_sync_garage_mode(true)
 
 
+## Opens customization for the currently selected car, remembering where it
+## was opened from so the studio back button can return to that origin.
+func open_customization(origin: String = "menu") -> void:
+	if _leaving:
+		return
+	_customization_origin = origin if origin == "select" else "menu"
+	_garage_open = true
+	_garage_tab = 1
+	_sync_garage_mode(true)
+
+
+func get_customization_origin() -> String:
+	return _customization_origin
+
+
+func _on_studio_back_pressed() -> void:
+	if _customization_origin == "select":
+		set_garage_tab(0)
+	else:
+		close_garage()
+
+
 func close_garage() -> void:
 	if not _garage_open:
 		return
@@ -3001,8 +3022,13 @@ func _sync_garage_mode(move_focus: bool) -> void:
 		_studio_index.visible = in_custom
 	if _studio_index_value != null:
 		_studio_index_value.text = "%02d" % (_selected_index + 1)
-	if _garage_tabs != null:
-		_garage_tabs.select(_garage_tab)
+	if _studio_back_btn != null:
+		if _customization_origin == "select":
+			_studio_back_btn.text = "انتخاب خودرو"
+			_studio_back_btn.accessibility_name = "بازگشت به انتخاب خودرو"
+		else:
+			_studio_back_btn.text = "بازگشت به منو"
+			_studio_back_btn.accessibility_name = "بازگشت به منوی اصلی"
 	if _cta_box != null:
 		_cta_box.visible = not _garage_open
 	if _garage_actions_box != null:
@@ -3138,7 +3164,7 @@ func _layout_mode_select(vp_size: Vector2) -> void:
 		l.add_theme_font_size_override("font_size", tag_size)
 	if _mode_car_label != null:
 		_mode_car_label.add_theme_font_size_override("font_size", tag_size)
-	for b in [_solo_mode_btn, _lan_mode_btn]:
+	for b in [_solo_mode_btn, _race_mode_btn]:
 		if b != null:
 			b.add_theme_font_size_override("font_size", action_size)
 			b.custom_minimum_size.y = action_height
@@ -3168,14 +3194,15 @@ func close_mode_select() -> void:
 		_modals.close(_mode_box)
 
 
+## LAN lobby entry retired from the mode menu in v0.3.5 (replaced by the
+## race card); the lobby scene and session code stay in the tree and this
+## entry point remains for direct/debug launches.
 func start_lan_lobby() -> void:
 	if _leaving:
 		return
 	_leaving = true
 	if _mode_box != null and _mode_box.visible:
 		_modals.close(_mode_box)
-	if _lan_mode_btn != null:
-		_lan_mode_btn.disabled = true
 	if _start_btn != null:
 		_start_btn.disabled = true
 	SettingsManager.set_selected_vehicle(_selected_index)
@@ -3185,6 +3212,25 @@ func start_lan_lobby() -> void:
 
 func _on_lan_pressed() -> void:
 	start_lan_lobby()
+
+
+func start_race_mode() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	if _mode_box != null and _mode_box.visible:
+		_modals.close(_mode_box)
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("play_ui_start_drive"):
+		am.call("play_ui_start_drive")
+	SettingsManager.set_selected_vehicle(_selected_index)
+	SettingsManager.save_settings()
+	if _race_mode_btn != null:
+		_race_mode_btn.disabled = true
+	if _start_btn != null:
+		_start_btn.disabled = true
+	var car_name := str(VehicleCatalog.get_entry(_selected_index)["name_fa"])
+	SceneTransitionLayer.go(get_tree(), RACE_SCENE_PATH, "در حال آماده‌سازی مسابقه — %s" % car_name)
 
 
 func start_solo_drive() -> void:

@@ -108,30 +108,29 @@ func _run() -> void:
 	menu = current_scene as MainMenu
 	(menu.find_child("StartDriveButton", true, false) as Button).pressed.emit()
 	await frames(2)
-	var lan := menu.find_child("LanModeButton", true, false) as Button
-	check(lan != null and lan.is_visible_in_tree() and not lan.disabled, "real_lan_action_is_enabled")
-	if lan == null:
+	var race_btn := menu.find_child("RaceModeButton", true, false) as Button
+	check(race_btn != null and race_btn.is_visible_in_tree() and not race_btn.disabled, "real_race_action_is_enabled")
+	if race_btn == null:
 		quit(1)
 		return
-	lan.pressed.emit()
+	race_btn.pressed.emit()
 	await frames(2)
-	check(transition.get_active_request().get("path", "") == MainMenu.LAN_LOBBY_SCENE_PATH, "lan_uses_real_lobby_destination")
-	ok = await wait_scene(MainMenu.LAN_LOBBY_SCENE_PATH)
-	check(ok, "lan_button_reaches_lobby", str(current_scene.scene_file_path if current_scene != null else "null"))
+	check(transition.get_active_request().get("path", "") == MainMenu.RACE_SCENE_PATH, "race_uses_real_race_destination")
+	ok = await wait_scene(MainMenu.RACE_SCENE_PATH)
+	check(ok, "race_button_reaches_race_scene", str(current_scene.scene_file_path if current_scene != null else "null"))
 	if not ok:
 		quit(1)
 		return
-	var create := current_scene.find_child("CreateRoom", true, false) as Button
-	var ip := current_scene.find_child("IpField", true, false) as LineEdit
-	var back := current_scene.find_child("BackToMenu", true, false) as Button
-	check(create != null and ip != null and back != null, "lobby_retains_host_manual_ip_and_back")
-	if back == null:
-		quit(1)
-		return
-	back.pressed.emit()
+	var race_scene := current_scene as Node3D
+	var waited := 0
+	while race_scene != null and not race_scene.get("built") and waited < 1200:
+		await process_frame
+		waited += 1
+	check(race_scene != null and race_scene.get("built") and race_scene.get("racers").size() == 6, "race_scene_builds_six_racers")
+	SceneTransitionLayer.go(self, "res://scenes/ui/main_menu.tscn", "بازگشت به منوی اصلی")
 	ok = await wait_scene("res://scenes/ui/main_menu.tscn")
-	check(ok, "lobby_back_reaches_menu")
-	check(SettingsManager.selected_vehicle_index == 1 and int(SettingsManager.get_vehicle_customization(1).get("paint_index", -1)) == 3, "lobby_roundtrip_preserves_selection_and_data")
+	check(ok, "race_return_reaches_menu")
+	check(SettingsManager.selected_vehicle_index == 1 and int(SettingsManager.get_vehicle_customization(1).get("paint_index", -1)) == 3, "race_roundtrip_preserves_selection_and_data")
 
 	SettingsManager.set_vehicle_customization(1, old_config, false)
 	SettingsManager.selected_vehicle_index = old_vehicle

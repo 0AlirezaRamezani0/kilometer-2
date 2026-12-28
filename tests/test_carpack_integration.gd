@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Comprehensive Phase 7 Automated Validation Suite for the current 5 non-baseline vehicles,
+## Comprehensive Phase 7 Automated Validation Suite for the 5 Integrated Source A Vehicles,
 ## Live 6-Vehicle Main-Scene Switching, Memory/Node Hygiene, and Dedicated Studio Preview Scene.
 
 var passed: int = 0
@@ -101,9 +101,11 @@ func _run_suite() -> void:
 		_check(proxy_leaks == 0, "%s_zero_collision_or_damage_proxies" % vid, "leaks=%d" % proxy_leaks)
 		_check(missing_mats == 0, "%s_all_surfaces_have_materials" % vid, "missing=%d" % missing_mats)
 		_check(absf(world_aabb.position.y) < 0.025, "%s_tires_grounded_at_y_zero" % vid, "min_y=%.4f" % world_aabb.position.y)
-		_check(world_aabb.size.x > 1.70 and world_aabb.size.x < 2.35, "%s_realistic_metric_width" % vid, "w=%.3f m" % world_aabb.size.x)
-		_check(world_aabb.size.y > 1.30 and world_aabb.size.y < 1.85, "%s_realistic_metric_height" % vid, "h=%.3f m" % world_aabb.size.y)
-		_check(world_aabb.size.z > 4.00 and world_aabb.size.z < 5.15, "%s_realistic_metric_length" % vid, "l=%.3f m" % world_aabb.size.z)
+		# Vehicles are at original full size (x0.55 shrink removed); the
+		# "realistic metric" ranges are the full-size bands.
+		_check(world_aabb.size.x > 1.709 and world_aabb.size.x < 2.346, "%s_realistic_metric_width" % vid, "w=%.3f m" % world_aabb.size.x)
+		_check(world_aabb.size.y > 1.309 and world_aabb.size.y < 1.855, "%s_realistic_metric_height" % vid, "h=%.3f m" % world_aabb.size.y)
+		_check(world_aabb.size.z > 4.0 and world_aabb.size.z < 5.146, "%s_realistic_metric_length" % vid, "l=%.3f m" % world_aabb.size.z)
 
 		sc.queue_free()
 		await process_frame

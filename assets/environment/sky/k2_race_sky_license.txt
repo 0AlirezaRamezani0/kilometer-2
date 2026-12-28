@@ -1,0 +1,31 @@
+K2 race skybox — asset licence and attribution
+==============================================
+
+Asset:    sky_37 (equirectangular sky panorama, lower half is open sea)
+Author:   Poly Haven (polyhaven.com)
+Source:   https://polyhaven.com/a/sky_37
+Licence:  CC0 1.0 Universal (public domain dedication)
+          https://creativecommons.org/publicdomain/zero/1.0/
+
+File in this folder:
+  k2_race_sky_37.png   2048x1024, 8-bit sRGB equirectangular PNG, 585,111 bytes
+                       MD5 a27edb3e0351b3d04256a79551f7871f
+                       Copied unmodified from the owner's Tex rep / sky_37_2k
+                       folder (no rescale, no recolour).
+
+Type:     Genuine photographic 360-degree capture (equirectangular, 2:1).
+          No AI generation, no painted panorama, no six-face cubemap.
+
+Usage in the project
+--------------------
+  res://scripts/race/rio_race.gd  (RioRace._build_environment)
+  Sky -> PanoramaSkyMaterial, panorama = k2_race_sky_37.png. The same texture
+  is the visible background and the light source (ambient + reflections).
+  The package's baked Sky_Dome shell is hidden at race start.
+
+Superseded files (no longer referenced by any script):
+  k2_race_sky_hdri.hdr, k2_race_sky_skyonly.jpg — Poly Haven "Wasteland
+  Clouds (Pure Sky)", CC0, https://polyhaven.com/a/wasteland_clouds_puresky
+
+CC0 places the work in the public domain; attribution is not required but is
+given here. Redistribution and modification are permitted without restriction.

@@ -20,9 +20,9 @@ const SLUGS: Dictionary = {
 	"sport_pride": "pride",
 	"veh_01_ikco_tara": "tara",
 	"veh_02_megan": "megan",
-	"veh_03_ikco_dena_plus": "dena_plus",
-	"veh_04_ikco_peugeot_pars_tu5": "pars_tu5",
-	"veh_05_peugeot_206_sd": "206_sd",
+	"veh_03_pride_132": "pride132",
+	"veh_04_quick": "quick",
+	"veh_05_samand_ef7": "samand",
 }
 
 

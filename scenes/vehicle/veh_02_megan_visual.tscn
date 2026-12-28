@@ -5,7 +5,7 @@
 
 [node name="RenaultMeganVisual" type="Node3D"]
 script = ExtResource("1_visscript")
-headlight_pos_fl = Vector3(0.6355, 0.6835, 1.9384)
+headlight_pos_fl = Vector3(0.63545, 0.68345, 1.93836)
 body_paint_color = Color(0.76, 0.79, 0.84, 1)
 
 [node name="BodyRig" parent="." instance=ExtResource("2_bodyglb")]
